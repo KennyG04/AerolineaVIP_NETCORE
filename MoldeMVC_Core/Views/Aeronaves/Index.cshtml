@@ -1,0 +1,47 @@
+@model IEnumerable<MoldeMVC_Core.Models.Aeronave>
+
+@{
+    ViewData["Title"] = "Administración de Aeronaves (Flota VIP)";
+    var vuelosPorAeronave = ViewBag.VuelosPorAeronave as Dictionary<string, long> ?? new Dictionary<string, long>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-navy fw-bold mb-1">Administración de Aeronaves · Flota Ejecutiva</h2>
+        <p class="text-muted mb-0">Flota Embraer Phenom 300E (AV-01, AV-02, AV-03) con capacidad máxima estricta de 7 asientos.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-vip">+ Registrar Aeronave</a>
+</div>
+
+<div class="row g-3 mb-4">
+    @foreach (var item in Model)
+    {
+        var vuelos = vuelosPorAeronave.TryGetValue(item.Id, out var c) ? c : 0;
+        <div class="col-md-4">
+            <div class="card vip-card shadow-sm h-100">
+                <div class="card-header vip-card-header text-white d-flex justify-content-between align-items-center">
+                    <span class="fw-bold fs-5">@item.Matricula</span>
+                    <span class="badge @item.EstadoBadgeClass">@item.Estado</span>
+                </div>
+                <div class="card-body">
+                    <h6 class="text-navy fw-bold">@item.Modelo.Fabricante @item.Modelo.Nombre</h6>
+                    <p class="small text-muted mb-2">
+                        Capacidad: <strong>@item.Modelo.CapacidadAsientos asientos</strong> (máx. 7)<br />
+                        Vuelos activos/históricos: <strong>@vuelos</strong>
+                    </p>
+                    <div class="d-flex flex-wrap gap-1 mb-3">
+                        @foreach (var asiento in item.Asientos.OrderBy(a => a.NumeroAsiento))
+                        {
+                            <span class="badge bg-light text-dark border">@asiento.Codigo</span>
+                        }
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info">Detalles</a>
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-warning">Editar</a>
+                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

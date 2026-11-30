@@ -1,0 +1,25 @@
+@model MoldeMVC_Core.Models.Aeronave
+
+@{
+    ViewData["Title"] = $"Eliminar Aeronave {Model.Matricula}";
+    long vuelosRelacionados = ViewBag.VuelosRelacionados != null ? (long)ViewBag.VuelosRelacionados : 0;
+}
+
+<h2 class="text-danger fw-bold mb-3">Eliminar Aeronave</h2>
+
+<div class="card vip-card shadow-sm border-danger">
+    <div class="card-body p-4">
+        <p>¿Está seguro de eliminar la aeronave <strong>@Model.DescripcionCompleta</strong>?</p>
+        @if (vuelosRelacionados > 0)
+        {
+            <div class="alert alert-warning">
+                Esta aeronave está asignada a <strong>@vuelosRelacionados vuelo(s)</strong>. Para retirarla temporalmente, edite su estado a <code>NO_DISPONIBLE</code>.
+            </div>
+        }
+        <form asp-action="Delete" method="post" class="d-flex gap-2">
+            <input type="hidden" asp-for="Id" />
+            <button type="submit" class="btn btn-danger" @(vuelosRelacionados > 0 ? "disabled" : "")>Confirmar Eliminación</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+        </form>
+    </div>
+</div>

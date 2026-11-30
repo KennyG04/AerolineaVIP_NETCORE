@@ -1,0 +1,46 @@
+@model MoldeMVC_Core.Models.Aeropuerto
+
+@{
+    ViewData["Title"] = "Nuevo Aeropuerto";
+}
+
+<h2 class="text-navy fw-bold mb-3">Registrar Aeropuerto</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card vip-card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    <div class="mb-3">
+                        <label asp-for="CodigoIATA" class="form-label fw-semibold"></label>
+                        <input asp-for="CodigoIATA" class="form-control text-uppercase" maxlength="3" placeholder="Ej. CUE" />
+                        <span asp-validation-for="CodigoIATA" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Nombre" class="form-label fw-semibold"></label>
+                        <input asp-for="Nombre" class="form-control" placeholder="Nombre oficial del aeropuerto" />
+                        <span asp-validation-for="Nombre" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Localidad" class="form-label fw-semibold"></label>
+                        <input asp-for="Localidad" class="form-control" placeholder="Ciudad o destino" />
+                        <span asp-validation-for="Localidad" class="text-danger small"></span>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input asp-for="Activo" class="form-check-input" />
+                        <label asp-for="Activo" class="form-check-label">Aeropuerto activo</label>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-vip">Guardar</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

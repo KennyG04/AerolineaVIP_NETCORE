@@ -1,0 +1,96 @@
+@model MoldeMVC_Core.Models.Aeronave
+
+@{
+    ViewData["Title"] = $"Aeronave {Model.Matricula}";
+    var vuelosAsignados = ViewBag.VuelosAsignados as List<MoldeMVC_Core.Models.Vuelo> ?? new List<MoldeMVC_Core.Models.Vuelo>();
+}
+
+<h2 class="text-navy fw-bold mb-3">Detalle de Aeronave: @Model.Matricula</h2>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card vip-card shadow-sm">
+            <div class="card-header vip-card-header text-white">Especificaciones Técnicas</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Matrícula</dt>
+                    <dd class="col-sm-7 fw-bold">@Model.Matricula</dd>
+                    <dt class="col-sm-5">Fabricante</dt>
+                    <dd class="col-sm-7">@Model.Modelo.Fabricante</dd>
+                    <dt class="col-sm-5">Modelo</dt>
+                    <dd class="col-sm-7">@Model.Modelo.Nombre</dd>
+                    <dt class="col-sm-5">Capacidad</dt>
+                    <dd class="col-sm-7">@Model.Modelo.CapacidadAsientos asientos</dd>
+                    <dt class="col-sm-5">Estado</dt>
+                    <dd class="col-sm-7"><span class="badge @Model.EstadoBadgeClass">@Model.Estado</span></dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card vip-card shadow-sm">
+            <div class="card-header bg-light fw-semibold text-navy">Configuración de Cabina (7 Asientos Ejecutivos)</div>
+            <div class="card-body p-0">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Código</th>
+                            <th>Fila / Lado</th>
+                            <th>Ubicación</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in Model.Asientos.OrderBy(x => x.NumeroAsiento))
+                        {
+                            <tr>
+                                <td>@a.NumeroAsiento</td>
+                                <td><span class="badge bg-navy">@a.Codigo</span></td>
+                                <td>Fila @a.Fila - Lado @(a.Lado == "D" ? "Derecho" : "Izquierdo")</td>
+                                <td class="small text-muted">@a.Ubicacion</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (vuelosAsignados.Count > 0)
+{
+    <div class="card vip-card shadow-sm mt-4">
+        <div class="card-header bg-light fw-semibold text-navy">Últimos Vuelos Asignados</div>
+        <div class="card-body p-0">
+            <table class="table table-sm mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Código</th>
+                        <th>Fecha</th>
+                        <th>Ruta</th>
+                        <th>Horario</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in vuelosAsignados)
+                    {
+                        <tr>
+                            <td>@v.CodigoVuelo</td>
+                            <td>@v.FechaOperacion.ToString("dd/MM/yyyy")</td>
+                            <td>@v.RutaCorta</td>
+                            <td>@v.HorarioCorto</td>
+                            <td><span class="badge @v.EstadoBadgeClass">@v.Estado</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<div class="mt-3 d-flex gap-2">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Editar</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver a Flota</a>
+</div>

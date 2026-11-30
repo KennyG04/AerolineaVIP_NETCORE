@@ -1,0 +1,29 @@
+@model MoldeMVC_Core.Models.Aeropuerto
+
+@{
+    ViewData["Title"] = "Detalle de Aeropuerto";
+}
+
+<h2 class="text-navy fw-bold mb-3">Detalle del Aeropuerto</h2>
+
+<div class="card vip-card shadow-sm mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.IdSql)</dt>
+            <dd class="col-sm-9">@Model.IdSql</dd>
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.CodigoIATA)</dt>
+            <dd class="col-sm-9"><span class="badge bg-navy">@Model.CodigoIATA</span></dd>
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Nombre)</dt>
+            <dd class="col-sm-9">@Model.Nombre</dd>
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Localidad)</dt>
+            <dd class="col-sm-9">@Model.Localidad</dd>
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Activo)</dt>
+            <dd class="col-sm-9">@(Model.Activo ? "Sí (Operativo)" : "No (Inactivo)")</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="d-flex gap-2">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Editar</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+</div>

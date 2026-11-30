@@ -1,0 +1,48 @@
+@model MoldeMVC_Core.Models.Aeronave
+
+@{
+    ViewData["Title"] = $"Editar Aeronave {Model.Matricula}";
+}
+
+<h2 class="text-navy fw-bold mb-3">Editar Aeronave: @Model.Matricula</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card vip-card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Matrícula</label>
+                        <input name="matricula" value="@Model.Matricula" class="form-control text-uppercase" required />
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Fabricante</label>
+                            <input name="fabricante" value="@Model.Modelo.Fabricante" class="form-control" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Modelo</label>
+                            <input name="modeloNombre" value="@Model.Modelo.Nombre" class="form-control" required />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Capacidad de Asientos (máx. 7)</label>
+                        <input name="capacidadAsientos" type="number" min="1" max="7" value="@Model.Modelo.CapacidadAsientos" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Estado Operativo</label>
+                        <select name="estado" class="form-select">
+                            <option value="DISPONIBLE" selected="@(Model.Estado == "DISPONIBLE")">DISPONIBLE</option>
+                            <option value="NO_DISPONIBLE" selected="@(Model.Estado == "NO_DISPONIBLE")">NO_DISPONIBLE</option>
+                        </select>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-vip">Guardar Cambios</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
