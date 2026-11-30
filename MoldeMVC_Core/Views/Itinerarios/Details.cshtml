@@ -1,0 +1,87 @@
+@model MoldeMVC_Core.Models.Itinerario
+
+@{
+    ViewData["Title"] = $"Itinerario {Model.Referencia}";
+    var vuelosDict = ViewBag.VuelosDict as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+    var vuelosDisponibles = ViewBag.VuelosDisponibles as List<MoldeMVC_Core.Models.Vuelo> ?? new List<MoldeMVC_Core.Models.Vuelo>();
+}
+
+<h2 class="text-navy fw-bold mb-3">@Model.Referencia · @Model.Nombre</h2>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card vip-card shadow-sm">
+            <div class="card-header vip-card-header text-white">Tramos Ordenados del Itinerario</div>
+            <div class="card-body p-0">
+                @if (Model.Tramos.Count == 0)
+                {
+                    <p class="p-3 text-muted mb-0">No hay tramos asignados aún.</p>
+                }
+                else
+                {
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Orden</th>
+                                <th>Vuelo</th>
+                                <th>Fecha / Horario</th>
+                                <th>Tarifa</th>
+                                <th class="text-end">Quitar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var tramo in Model.Tramos.OrderBy(t => t.Orden))
+                            {
+                                var v = vuelosDict.TryGetValue(tramo.VueloId, out var found) ? found : null;
+                                <tr>
+                                    <td><span class="badge bg-navy">#@tramo.Orden</span></td>
+                                    <td class="fw-semibold">@(v != null ? $"{v.CodigoVuelo} · {v.RutaCorta}" : tramo.VueloId)</td>
+                                    <td>@(v != null ? $"{v.FechaOperacion:dd/MM/yyyy} ({v.HorarioCorto})" : "-")</td>
+                                    <td>@(v != null ? $"${v.Ruta.TarifaReferencial:N2}" : "-")</td>
+                                    <td class="text-end">
+                                        <form asp-action="EliminarTramo" method="post" class="d-inline">
+                                            <input type="hidden" name="itinerarioId" value="@Model.Id" />
+                                            <input type="hidden" name="tramoIdSql" value="@tramo.IdSql" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Quitar</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card vip-card shadow-sm">
+            <div class="card-header bg-light fw-semibold text-navy">Agregar Tramo (Vuelo)</div>
+            <div class="card-body">
+                <form asp-action="AgregarTramo" method="post">
+                    <input type="hidden" name="itinerarioId" value="@Model.Id" />
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Orden del Tramo</label>
+                        <input name="orden" type="number" min="1" max="8" value="@(Model.Tramos.Count + 1)" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Vuelo</label>
+                        <select name="vueloId" class="form-select" required>
+                            <option value="">-- Seleccione un vuelo --</option>
+                            @foreach (var v in vuelosDisponibles)
+                            {
+                                <option value="@v.Id">@v.FechaOperacion.ToString("dd/MM/yyyy") | @v.RutaCorta | @v.HorarioCorto (@v.Estado)</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-vip w-100">+ Agregar Tramo</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-3 d-flex gap-2">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Editar Cabecera</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+</div>

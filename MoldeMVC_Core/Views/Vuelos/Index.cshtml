@@ -1,0 +1,96 @@
+@model IEnumerable<MoldeMVC_Core.Models.Vuelo>
+
+@{
+    ViewData["Title"] = "Administración de Vuelos";
+    var ocupacion = ViewBag.OcupacionPorVuelo as Dictionary<string, int> ?? new Dictionary<string, int>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-navy fw-bold mb-1">Administración de Vuelos (Pantalla 18)</h2>
+        <p class="text-muted mb-0">Programación operativa con validación de días por ruta, flota de 7 asientos y control de conflictos horarios.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Itinerarios" asp-action="Index" class="btn btn-outline-primary">Gestionar Itinerarios</a>
+        <a asp-action="Create" class="btn btn-vip">+ Programar Vuelo</a>
+    </div>
+</div>
+
+<form method="get" class="card vip-card shadow-sm mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Filtrar por Ruta</label>
+            <select name="rutaId" asp-items="ViewBag.RutasFiltro" class="form-select form-select-sm">
+                <option value="">-- Todas las rutas --</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Estado</label>
+            <select name="estado" class="form-select form-select-sm">
+                <option value="">-- Todos --</option>
+                <option value="PROGRAMADO" selected="@(ViewBag.EstadoFiltro == "PROGRAMADO")">PROGRAMADO</option>
+                <option value="CONFIRMADO" selected="@(ViewBag.EstadoFiltro == "CONFIRMADO")">CONFIRMADO</option>
+                <option value="COMPLETADO" selected="@(ViewBag.EstadoFiltro == "COMPLETADO")">COMPLETADO</option>
+                <option value="CANCELADO" selected="@(ViewBag.EstadoFiltro == "CANCELADO")">CANCELADO</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <button type="submit" class="btn btn-sm btn-vip">Filtrar</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Limpiar</a>
+        </div>
+    </div>
+</form>
+
+<div class="card vip-card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Vuelo</th>
+                        <th>Fecha</th>
+                        <th>Ruta</th>
+                        <th>Horario</th>
+                        <th>Aeronave</th>
+                        <th class="text-center">Ocupación</th>
+                        <th>Tarifa</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var ocu = ocupacion.TryGetValue(item.Id, out var c) ? c : 0;
+                        <tr>
+                            <td class="fw-bold text-navy">@item.CodigoVuelo</td>
+                            <td>@item.FechaOperacion.ToString("dd/MM/yyyy")</td>
+                            <td>@item.RutaCorta <small class="text-muted d-block">@item.Ruta.Origen.Localidad → @item.Ruta.Destino.Localidad</small></td>
+                            <td>@item.HorarioCorto</td>
+                            <td>
+                                @if (item.Aeronave != null)
+                                {
+                                    <span class="badge bg-light text-dark border">@item.Aeronave.Matricula</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">Sin asignar</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <span class="badge @(ocu >= 7 ? "bg-danger" : ocu > 0 ? "bg-info text-dark" : "bg-success")">@ocu / @item.CapacidadTotal</span>
+                            </td>
+                            <td>$@item.Ruta.TarifaReferencial.ToString("N2")</td>
+                            <td><span class="badge @item.EstadoBadgeClass">@item.Estado</span></td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info">Detalles</a>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-warning">Editar</a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

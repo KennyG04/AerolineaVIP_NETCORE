@@ -1,0 +1,18 @@
+@model MoldeMVC_Core.Models.Itinerario
+
+@{
+    ViewData["Title"] = $"Eliminar Itinerario {Model.Referencia}";
+}
+
+<h2 class="text-danger fw-bold mb-3">Eliminar Itinerario</h2>
+
+<div class="card vip-card shadow-sm border-danger">
+    <div class="card-body p-4">
+        <p>¿Está seguro de eliminar el itinerario <strong>@Model.Referencia - @Model.Nombre</strong> con @Model.CantidadTramos tramo(s)?</p>
+        <form asp-action="Delete" method="post" class="d-flex gap-2">
+            <input type="hidden" asp-for="Id" />
+            <button type="submit" class="btn btn-danger">Confirmar Eliminación</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+        </form>
+    </div>
+</div>

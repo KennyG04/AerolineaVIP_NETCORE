@@ -1,0 +1,25 @@
+@model MoldeMVC_Core.Models.Vuelo
+
+@{
+    ViewData["Title"] = $"Eliminar Vuelo {Model.CodigoVuelo}";
+    long asignacionesActivas = ViewBag.AsignacionesActivas != null ? (long)ViewBag.AsignacionesActivas : 0;
+}
+
+<h2 class="text-danger fw-bold mb-3">Eliminar Vuelo @Model.CodigoVuelo</h2>
+
+<div class="card vip-card shadow-sm border-danger">
+    <div class="card-body p-4">
+        <p>¿Está seguro de eliminar el vuelo <strong>@Model.CodigoVuelo (@Model.RutaCorta · @Model.FechaOperacion.ToString("dd/MM/yyyy") @Model.HorarioCorto)</strong>?</p>
+        @if (asignacionesActivas > 0)
+        {
+            <div class="alert alert-warning">
+                Este vuelo tiene <strong>@asignacionesActivas asiento(s) reservado(s)/confirmado(s)</strong>. No puede eliminarse; edite su estado a <code>CANCELADO</code>.
+            </div>
+        }
+        <form asp-action="Delete" method="post" class="d-flex gap-2">
+            <input type="hidden" asp-for="Id" />
+            <button type="submit" class="btn btn-danger" @(asignacionesActivas > 0 ? "disabled" : "")>Confirmar Eliminación</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+        </form>
+    </div>
+</div>

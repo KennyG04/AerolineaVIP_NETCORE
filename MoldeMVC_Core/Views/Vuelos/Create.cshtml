@@ -1,0 +1,63 @@
+@model MoldeMVC_Core.Models.Vuelo
+
+@{
+    ViewData["Title"] = "Programar Nuevo Vuelo";
+}
+
+<h2 class="text-navy fw-bold mb-3">Programar Nuevo Vuelo</h2>
+
+<div class="row">
+    <div class="col-md-7">
+        <div class="card vip-card shadow-sm">
+            <div class="card-body p-4">
+                <div class="alert alert-info small">
+                    <strong>Reglas de operación activas:</strong>
+                    UIO↔GYE opera Martes/Jueves/Sábado (y Domingo en conexión Galápagos);
+                    UIO↔MEC opera Lunes/Miércoles/Viernes;
+                    GYE↔GPS opera únicamente Domingos. Se bloquean conflictos horarios por aeronave.
+                </div>
+
+                <form asp-action="Create" method="post">
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Ruta</label>
+                        <select name="rutaId" asp-items="ViewBag.Rutas" class="form-select" required>
+                            <option value="">-- Seleccione una Ruta --</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Fecha de Operación</label>
+                        <input name="fechaOperacion" type="date" value="@Model.FechaOperacion.ToString("yyyy-MM-dd")" class="form-control" required />
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Hora de Salida</label>
+                            <input name="horaSalida" type="time" value="@Model.Frecuencia.HoraSalida[..5]" class="form-control" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Hora de Llegada</label>
+                            <input name="horaLlegada" type="time" value="@Model.Frecuencia.HoraLlegada[..5]" class="form-control" required />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Aeronave Asignada (Opcional)</label>
+                        <select name="aeronaveId" asp-items="ViewBag.Aeronaves" class="form-select">
+                            <option value="">-- Sin asignar temporalmente --</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Estado</label>
+                        <select name="estado" class="form-select">
+                            <option value="PROGRAMADO" selected="@(Model.Estado == "PROGRAMADO")">PROGRAMADO</option>
+                            <option value="CONFIRMADO" selected="@(Model.Estado == "CONFIRMADO")">CONFIRMADO</option>
+                        </select>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-vip">Programar Vuelo</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
