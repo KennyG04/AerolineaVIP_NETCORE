@@ -1,0 +1,123 @@
+@model IEnumerable<MoldeMVC_Core.Models.Ruta>
+
+@{
+    ViewData["Title"] = "Búsqueda de Vuelos";
+    var aeropuertos = ViewBag.Aeropuertos as List<MoldeMVC_Core.Models.Aeropuerto> ?? new List<MoldeMVC_Core.Models.Aeropuerto>();
+    var itinerarios = ViewBag.ItinerariosActivos as List<MoldeMVC_Core.Models.Itinerario> ?? new List<MoldeMVC_Core.Models.Itinerario>();
+}
+
+<div class="vip-banner rounded-3 p-4 p-md-5 mb-4 text-white">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <span class="badge bg-gold text-navy mb-2">FLOTA EMBRAER PHENOM 300E · 7 ASIENTOS</span>
+            <h1 class="fw-bold mb-2">Búsqueda de Vuelos Ejecutivos</h1>
+            <p class="mb-0 text-white-50">Consulte vuelos directos Quito–Guayaquil, Quito–Manta y nuestro itinerario dominical Quito–Galápagos con escala técnica en Guayaquil.</p>
+        </div>
+    </div>
+</div>
+
+<div class="card vip-card shadow-sm mb-4">
+    <div class="card-header vip-card-header text-white fw-semibold">Buscar Vuelos Disponibles (Pantalla 5)</div>
+    <div class="card-body p-4">
+        <form asp-action="Resultados" method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Origen</label>
+                <select name="origenIATA" class="form-select">
+                    <option value="">Cualquier origen</option>
+                    @foreach (var a in aeropuertos)
+                    {
+                        <option value="@a.CodigoIATA">@a.CodigoIATA - @a.Localidad</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Destino</label>
+                <select name="destinoIATA" class="form-select">
+                    <option value="">Cualquier destino</option>
+                    @foreach (var a in aeropuertos)
+                    {
+                        <option value="@a.CodigoIATA">@a.CodigoIATA - @a.Localidad</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Fecha (Opcional)</label>
+                <input type="date" name="fecha" class="form-control" />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label fw-semibold">Pasaj.</label>
+                <input type="number" name="pasajeros" min="1" max="7" value="1" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-vip w-100">Buscar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card vip-card shadow-sm h-100">
+            <div class="card-header bg-light fw-semibold text-navy">Cronograma Semanal de Rutas</div>
+            <div class="card-body p-0">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Ruta</th>
+                            <th>Días de Operación</th>
+                            <th>Tarifa</th>
+                            <th class="text-end">Ver</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold text-navy">@r.DescripcionRuta</td>
+                                <td class="small">@r.DiasOperacionResumen</td>
+                                <td class="fw-bold">$@r.TarifaReferencial.ToString("N2")</td>
+                                <td class="text-end">
+                                    <a asp-action="Resultados" asp-route-origenIATA="@r.Origen.CodigoIATA" asp-route-destinoIATA="@r.Destino.CodigoIATA" class="btn btn-sm btn-outline-primary">Horarios</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card vip-card shadow-sm h-100">
+            <div class="card-header bg-light fw-semibold text-navy">Itinerarios Activos (Ida y Vuelta / 4 Tramos Galápagos)</div>
+            <div class="card-body">
+                @if (itinerarios.Count == 0)
+                {
+                    <p class="text-muted mb-0">No hay itinerarios activos registrados.</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var it in itinerarios)
+                        {
+                            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold text-navy">@it.Nombre</div>
+                                    <small class="text-muted">@it.Referencia · @it.CantidadTramos tramo(s)</small>
+                                </div>
+                                @if (User.Identity?.IsAuthenticated == true)
+                                {
+                                    <a asp-controller="Reservas" asp-action="SeleccionarItinerario" asp-route-id="@it.Id" class="btn btn-sm btn-vip">Reservar</a>
+                                }
+                                else
+                                {
+                                    <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-sm btn-outline-secondary">Ingresar</a>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

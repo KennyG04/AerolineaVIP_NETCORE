@@ -1,0 +1,96 @@
+@model IEnumerable<MoldeMVC_Core.Models.Vuelo>
+
+@{
+    ViewData["Title"] = "Resultados y Horarios de Vuelos";
+    var aeropuertos = ViewBag.Aeropuertos as List<MoldeMVC_Core.Models.Aeropuerto> ?? new List<MoldeMVC_Core.Models.Aeropuerto>();
+    var disponibles = ViewBag.DisponiblesPorVuelo as Dictionary<string, int> ?? new Dictionary<string, int>();
+    int pax = ViewBag.Pasajeros != null ? (int)ViewBag.Pasajeros : 1;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="text-navy fw-bold mb-1">Resultados y Horarios (Pantalla 6)</h2>
+        <p class="text-muted mb-0">Mostrando vuelos disponibles con al menos <strong>@pax asiento(s) libre(s)</strong> (capacidad máx. 7 asientos).</p>
+    </div>
+    <a asp-action="Buscar" class="btn btn-outline-secondary">Nueva Búsqueda</a>
+</div>
+
+<form method="get" asp-action="Resultados" class="card vip-card shadow-sm mb-4">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Origen</label>
+            <select name="origenIATA" class="form-select form-select-sm">
+                <option value="">Todos</option>
+                @foreach (var a in aeropuertos)
+                {
+                    <option value="@a.CodigoIATA" selected="@(ViewBag.OrigenIATA == a.CodigoIATA)">@a.CodigoIATA - @a.Localidad</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Destino</label>
+            <select name="destinoIATA" class="form-select form-select-sm">
+                <option value="">Todos</option>
+                @foreach (var a in aeropuertos)
+                {
+                    <option value="@a.CodigoIATA" selected="@(ViewBag.DestinoIATA == a.CodigoIATA)">@a.CodigoIATA - @a.Localidad</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Fecha</label>
+            <input type="date" name="fecha" value="@ViewBag.Fecha" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Pasajeros (1-7)</label>
+            <input type="number" name="pasajeros" min="1" max="7" value="@pax" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-sm btn-vip w-100">Actualizar</button>
+        </div>
+    </div>
+</form>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-warning">
+        No se encontraron vuelos disponibles que coincidan con los filtros seleccionados. Pruebe quitar la fecha para ver todos los horarios activos.
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var v in Model)
+        {
+            var libres = disponibles.TryGetValue(v.Id, out var l) ? l : 0;
+            <div class="col-md-6">
+                <div class="card vip-card shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <span class="badge bg-navy">@v.CodigoVuelo</span>
+                                <span class="badge @v.EstadoBadgeClass ms-1">@v.Estado</span>
+                            </div>
+                            <span class="fs-5 fw-bold text-navy">$@v.Ruta.TarifaReferencial.ToString("N2") <small class="text-muted fs-6">USD</small></span>
+                        </div>
+                        <h5 class="fw-bold text-navy mb-1">@v.RutaCompleta</h5>
+                        <p class="text-muted small mb-2">
+                            <strong>Fecha:</strong> @v.FechaOperacion.ToString("dddd dd/MM/yyyy") ·
+                            <strong>Horario:</strong> @v.HorarioCorto<br />
+                            <strong>Aeronave:</strong> @(v.Aeronave != null ? $"{v.Aeronave.Matricula} ({v.Aeronave.Fabricante} {v.Aeronave.Modelo})" : "Embraer Phenom 300E (por asignar)")
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <span class="badge @(libres <= 2 ? "bg-warning text-dark" : "bg-success")">
+                                @libres de @v.CapacidadTotal asientos disponibles
+                            </span>
+                            <div class="d-flex gap-2">
+                                <a asp-action="Disponibilidad" asp-route-id="@v.Id" class="btn btn-sm btn-outline-primary">Ver Mapa (7 Asientos)</a>
+                                <a asp-controller="Reservas" asp-action="SeleccionarAsiento" asp-route-vueloId="@v.Id" class="btn btn-sm btn-vip">Seleccionar Asiento</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
