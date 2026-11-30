@@ -1,66 +1,95 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MoldeMVC_Core.Data;
+using MoldeMVC_Core.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-//*************Conexión SQL Context ***********************
+// ************* Conexión SQL Server (EXCLUSIVAMENTE ASP.NET Core Identity) *************
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
-// Añadimos el contexto de la base de datos Pacientes   
-var connectionSQL = builder.Configuration.GetConnectionString("ConexionSQLServer") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
-builder.Services.AddDbContext<PacienteDbFotoContext>(options =>
-    options.UseSqlServer(connectionSQL));
-
-//***********************************************************************************
-
-// Add services to the container.
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
+// **************************************************************************************
 
-//builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
-//    .AddEntityFrameworkStores<ApplicationDbContext>();
+// ************* Conexión MongoDB (TODAS las entidades operacionales) *******************
+builder.Services.AddSingleton<MongoDbContext>();
+builder.Services.AddScoped<ReglasNegocioService>();
+// **************************************************************************************
+
 builder.Services.AddControllersWithViews();
 
-//******************** Configurar la autenticación *********************************
+// ******************** Configurar ASP.NET Core Identity + Roles ************************
 builder.Services.AddDefaultIdentity<IdentityUser>(options =>
 {
-    // Desactivar los requisitos de la contraseña
-    options.Password.RequireDigit = false; // No requiere dígitos
-    options.Password.RequireLowercase = false; // No requiere minúsculas
-    options.Password.RequireUppercase = false; // No requiere mayúsculas
-    options.Password.RequireNonAlphanumeric = false; // No requiere caracteres especiales
-    options.Password.RequiredLength = 3; // Longitud mínima de 3 caracteres
+    // Configuración académica compatible con el proyecto de referencia
+    options.Password.RequireDigit = false;
+    options.Password.RequireLowercase = false;
+    options.Password.RequireUppercase = false;
+    options.Password.RequireNonAlphanumeric = false;
+    options.Password.RequiredLength = 3;
 
-    // No requerimos la confirmación de cuenta para iniciar sesión
     options.SignIn.RequireConfirmedAccount = false;
+    options.User.RequireUniqueEmail = true;
+})
+.AddRoles<IdentityRole>()
+.AddEntityFrameworkStores<ApplicationDbContext>();
+// **************************************************************************************
 
-    // Configuramos la validación de correo
-    options.User.RequireUniqueEmail = false;
-}).AddEntityFrameworkStores<ApplicationDbContext>();
-//*******************************************************************************
+// ******************** MOD-13: Login Federado OAuth 2.0 (Google) ***********************
+var googleClientId = builder.Configuration["Authentication:Google:ClientId"];
+var googleClientSecret = builder.Configuration["Authentication:Google:ClientSecret"];
 
+if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(googleClientSecret))
+{
+    builder.Services.AddAuthentication()
+        .AddGoogle(options =>
+        {
+            options.ClientId = googleClientId;
+            options.ClientSecret = googleClientSecret;
+            options.CallbackPath = "/signin-google";
+        });
+}
+// **************************************************************************************
+
+// ******************** Políticas de Autorización por Rol *******************************
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("SoloSuperusuario", policy =>
+        policy.RequireRole(IdentitySeeder.RolSuperusuario));
+
+    options.AddPolicy("GestionAdministrativa", policy =>
+        policy.RequireRole(IdentitySeeder.RolSuperusuario, IdentitySeeder.RolAdministrador));
+
+    options.AddPolicy("OperacionCounter", policy =>
+        policy.RequireRole(IdentitySeeder.RolSuperusuario, IdentitySeeder.RolAdministrador, IdentitySeeder.RolCounter));
+
+    options.AddPolicy("AccesoPasajero", policy =>
+        policy.RequireRole(IdentitySeeder.RolSuperusuario, IdentitySeeder.RolAdministrador, IdentitySeeder.RolCounter, IdentitySeeder.RolPasajero));
+});
+// **************************************************************************************
 
 var app = builder.Build();
-//************** Aplicar Migraciones Automáticamente **********************
+
+// ************** Migraciones y Seeding Asíncrono de Roles/Usuarios *********************
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     try
     {
         var context = services.GetRequiredService<ApplicationDbContext>();
-        context.Database.Migrate(); // Aplica las migraciones pendientes
+        await context.Database.MigrateAsync();
+        await IdentitySeeder.SeedAsync(services);
     }
     catch (Exception ex)
     {
-        // Registra errores en el log en caso de que falle
         var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "An error occurred while migrating the database.");
+        logger.LogError(ex, "Ocurrió un error al migrar o inicializar la base de datos de Identity.");
     }
 }
-//***********************************************************************
-
+// **************************************************************************************
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -70,13 +99,13 @@ if (app.Environment.IsDevelopment())
 else
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
@@ -89,4 +118,4 @@ app.MapControllerRoute(
 app.MapRazorPages()
    .WithStaticAssets();
 
-app.Run();
+await app.RunAsync();
