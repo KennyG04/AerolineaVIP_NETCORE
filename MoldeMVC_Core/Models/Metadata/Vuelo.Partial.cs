@@ -22,7 +22,7 @@ public partial class Vuelo
         : $"{Frecuencia.HoraSalida[..Math.Min(5, Frecuencia.HoraSalida.Length)]} - {Frecuencia.HoraLlegada[..Math.Min(5, Frecuencia.HoraLlegada.Length)]}";
 
     [BsonIgnore]
-    public int CapacidadTotal => Aeronave?.CapacidadAsientos ?? Aeronave.CapacidadMaximaPermitida;
+    public int CapacidadTotal => Aeronave?.CapacidadAsientos ?? Models.Aeronave.CapacidadMaximaPermitida;
 
     [BsonIgnore]
     public string EstadoBadgeClass => Estado switch

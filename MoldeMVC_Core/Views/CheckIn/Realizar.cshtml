@@ -35,7 +35,7 @@
                     {
                         var v = vuelos.TryGetValue(asig.VueloId, out var fv) ? fv : null;
                         var p = pasajeros.TryGetValue(asig.PasajeroId, out var fp) ? fp : null;
-                        var eleg = elegibilidad.TryGetValue(asig.Id, out var el) ? el : (false, "No elegible");
+                        var eleg = elegibilidad.TryGetValue(asig.Id, out var el) ? el : (EsElegible: false, Motivo: "No elegible");
                         <tr>
                             <td>
                                 <strong class="text-navy">@(v?.CodigoVuelo ?? "-")</strong> · @(v?.RutaCorta ?? asig.VueloId)
