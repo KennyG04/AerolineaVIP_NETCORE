@@ -1,0 +1,184 @@
+@model IEnumerable<MoldeMVC_Core.Models.Vuelo>
+
+@{
+    ViewData["Title"] = "Consultas y Reportes Administrativos";
+    var ocupados = ViewBag.OcupadosPorVuelo as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var confirmados = ViewBag.ConfirmadosPorVuelo as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var checkIns = ViewBag.CheckInPorVuelo as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var ingresos = ViewBag.IngresosPorVuelo as Dictionary<string, decimal> ?? new Dictionary<string, decimal>();
+    var resumenRutas = ViewBag.ResumenRutas as Dictionary<string, (int TotalVuelos, int Capacidad, int Ocupados, decimal IngresosConfirmados)> ?? new();
+    var ingresosPorMarca = ViewBag.IngresosPorMarca as Dictionary<string, (int Cantidad, decimal Monto)> ?? new();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 d-print-none">
+    <div>
+        <h2 class="text-navy fw-bold mb-1">Consultas y Reportes Administrativos (Pantalla 21)</h2>
+        <p class="text-muted mb-0">Indicadores de ocupación de flota (capacidad 7 asientos) y actividad comercial simulada.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button onclick="window.print()" class="btn btn-vip">Imprimir Reporte</button>
+        <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-secondary">Dashboard</a>
+    </div>
+</div>
+
+<!-- Filtros -->
+<form method="get" class="card vip-card shadow-sm mb-4 d-print-none">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Ruta</label>
+            <select name="rutaId" asp-items="ViewBag.RutasFiltro" class="form-select form-select-sm">
+                <option value="">-- Todas las rutas --</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Desde</label>
+            <input name="fechaDesde" type="date" value="@ViewBag.FechaDesde" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Hasta</label>
+            <input name="fechaHasta" type="date" value="@ViewBag.FechaHasta" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-vip w-100">Consultar</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">↺</a>
+        </div>
+    </div>
+</form>
+
+<!-- Resumen Actividad Comercial -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card vip-card shadow-sm text-center p-3">
+            <small class="text-muted text-uppercase">Recaudación Pagada</small>
+            <div class="fs-3 fw-bold text-success">$@(((decimal)ViewBag.MontoTotalPagado).ToString("N2"))</div>
+            <small class="text-muted">@ViewBag.TotalComprasPagadas compras aprobadas</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card vip-card shadow-sm text-center p-3">
+            <small class="text-muted text-uppercase">Compras Pendientes</small>
+            <div class="fs-3 fw-bold text-warning">@ViewBag.TotalComprasPendientes</div>
+            <small class="text-muted">Rechazadas o en espera</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card vip-card shadow-sm text-center p-3">
+            <small class="text-muted text-uppercase">Compras Anuladas</small>
+            <div class="fs-3 fw-bold text-danger">@ViewBag.TotalComprasAnuladas</div>
+            <small class="text-muted">Con nota de crédito</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card vip-card shadow-sm text-center p-3">
+            <small class="text-muted text-uppercase">Tasa Confirmación Reservas</small>
+            <div class="fs-3 fw-bold text-navy">@ViewBag.ReservasConfirmadas / @ViewBag.TotalReservas</div>
+            <small class="text-muted">Reservas confirmadas / total</small>
+        </div>
+    </div>
+</div>
+
+<!-- Ocupación por Ruta y Recaudación por Marca -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card vip-card shadow-sm h-100">
+            <div class="card-header vip-card-header text-white">Consolidado de Ocupación e Ingresos por Ruta</div>
+            <div class="card-body p-0">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Ruta</th>
+                            <th class="text-center">Vuelos</th>
+                            <th class="text-center">Ocupados / Cap.</th>
+                            <th class="text-center">% Ocupación</th>
+                            <th class="text-end">Ingresos Conf.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var kv in resumenRutas.OrderByDescending(x => x.Value.IngresosConfirmados))
+                        {
+                            var pct = kv.Value.Capacidad > 0 ? Math.Round(kv.Value.Ocupados * 100.0 / kv.Value.Capacidad, 1) : 0;
+                            <tr>
+                                <td class="fw-semibold text-navy">@kv.Key</td>
+                                <td class="text-center">@kv.Value.TotalVuelos</td>
+                                <td class="text-center">@kv.Value.Ocupados / @kv.Value.Capacidad</td>
+                                <td class="text-center"><span class="badge bg-info text-dark">@pct%</span></td>
+                                <td class="text-end fw-semibold">$@kv.Value.IngresosConfirmados.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card vip-card shadow-sm h-100">
+            <div class="card-header bg-light fw-semibold text-navy">Actividad Comercial por Marca de Tarjeta</div>
+            <div class="card-body p-0">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Marca</th>
+                            <th class="text-center">Pagos Aprobados</th>
+                            <th class="text-end">Monto USD</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var kv in ingresosPorMarca.OrderByDescending(x => x.Value.Monto))
+                        {
+                            <tr>
+                                <td class="fw-semibold">@kv.Key</td>
+                                <td class="text-center">@kv.Value.Cantidad</td>
+                                <td class="text-end fw-semibold">$@kv.Value.Monto.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detalle por Vuelo -->
+<div class="card vip-card shadow-sm">
+    <div class="card-header bg-light fw-semibold text-navy">Reporte Detallado de Ocupación por Vuelo (@Model.Count() vuelos)</div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Vuelo</th>
+                        <th>Fecha</th>
+                        <th>Ruta</th>
+                        <th>Aeronave</th>
+                        <th>Estado</th>
+                        <th class="text-center">Ocupados / 7</th>
+                        <th class="text-center">Confirmados</th>
+                        <th class="text-center">Check-in</th>
+                        <th class="text-end">Ingresos Tramo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in Model)
+                    {
+                        var ocu = ocupados.TryGetValue(v.Id, out var o) ? o : 0;
+                        var conf = confirmados.TryGetValue(v.Id, out var c) ? c : 0;
+                        var chk = checkIns.TryGetValue(v.Id, out var ck) ? ck : 0;
+                        var ing = ingresos.TryGetValue(v.Id, out var ig) ? ig : 0m;
+                        <tr>
+                            <td class="fw-bold text-navy">@v.CodigoVuelo</td>
+                            <td>@v.FechaOperacion.ToString("dd/MM/yyyy")</td>
+                            <td>@v.RutaCorta</td>
+                            <td>@(v.Aeronave?.Matricula ?? "-")</td>
+                            <td><span class="badge @v.EstadoBadgeClass">@v.Estado</span></td>
+                            <td class="text-center">@ocu / @v.CapacidadTotal</td>
+                            <td class="text-center">@conf</td>
+                            <td class="text-center">@chk</td>
+                            <td class="text-end fw-semibold">$@ing.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

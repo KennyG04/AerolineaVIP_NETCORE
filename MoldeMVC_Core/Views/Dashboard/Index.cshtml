@@ -1,0 +1,179 @@
+@model IEnumerable<MoldeMVC_Core.Models.Vuelo>
+
+@{
+    ViewData["Title"] = "Dashboard Administrativo (MOD-12)";
+    var aeronaves = ViewBag.Aeronaves as List<MoldeMVC_Core.Models.Aeronave> ?? new List<MoldeMVC_Core.Models.Aeronave>();
+    var ocupacion = ViewBag.OcupacionPorVuelo as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var comprasRecientes = ViewBag.ComprasRecientes as List<MoldeMVC_Core.Models.Compra> ?? new List<MoldeMVC_Core.Models.Compra>();
+    var reservasDict = ViewBag.ReservasDict as Dictionary<string, MoldeMVC_Core.Models.Reserva> ?? new Dictionary<string, MoldeMVC_Core.Models.Reserva>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-navy fw-bold mb-1">Panel de Control Administrativo · MOD-12 (Pantalla 17)</h2>
+        <p class="text-muted mb-0">Indicadores en tiempo real consultados de forma asíncrona desde MongoDB (operación) y SQL Server (Identity).</p>
+    </div>
+    <a asp-controller="Reportes" asp-action="Index" class="btn btn-vip">Ver Reportes Completos</a>
+</div>
+
+<!-- KPIs Principales -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card vip-card kpi-card shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted text-uppercase fw-semibold">Ocupación Promedio</div>
+                <div class="display-6 fw-bold text-navy my-1">@ViewBag.OcupacionPromedio%</div>
+                <small class="text-muted">@ViewBag.AsientosOcupadosTotal / @ViewBag.CapacidadTotal asientos en @ViewBag.TotalVuelos vuelos</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card vip-card kpi-card shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted text-uppercase fw-semibold">Reservas Activas</div>
+                <div class="display-6 fw-bold text-navy my-1">@ViewBag.ReservasActivas</div>
+                <small class="text-success">@ViewBag.ReservasConfirmadas confirmadas</small> ·
+                <small class="text-warning">@ViewBag.ReservasPendientes pendientes</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card vip-card kpi-card shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted text-uppercase fw-semibold">Ingresos Simulados (USD)</div>
+                <div class="display-6 fw-bold text-success my-1">$@(((decimal)ViewBag.IngresosPagados).ToString("N0"))</div>
+                <small class="text-muted">@ViewBag.ComprasPagadasCount compra(s) pagadas</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card vip-card kpi-card shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted text-uppercase fw-semibold">Estado de la Flota</div>
+                <div class="display-6 fw-bold text-navy my-1">@ViewBag.AeronavesDisponibles / @aeronaves.Count</div>
+                <small class="text-muted">Embraer Phenom 300E operativas (7 asientos)</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Accesos Directos a Todos los Módulos -->
+<div class="card vip-card shadow-sm mb-4">
+    <div class="card-header vip-card-header text-white fw-semibold">Accesos Directos a Módulos Administrativos y Operativos</div>
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-6 col-md-3 col-lg-2"><a asp-controller="Aeropuertos" asp-action="Index" class="btn btn-outline-dark w-100 btn-sm">Aeropuertos (@ViewBag.TotalAeropuertos)</a></div>
+            <div class="col-6 col-md-3 col-lg-2"><a asp-controller="Rutas" asp-action="Index" class="btn btn-outline-dark w-100 btn-sm">Rutas (@ViewBag.TotalRutas)</a></div>
+            <div class="col-6 col-md-3 col-lg-2"><a asp-controller="Aeronaves" asp-action="Index" class="btn btn-outline-dark w-100 btn-sm">Aeronaves (@aeronaves.Count)</a></div>
+            <div class="col-6 col-md-3 col-lg-2"><a asp-controller="Vuelos" asp-action="Index" class="btn btn-outline-dark w-100 btn-sm">Vuelos (@ViewBag.TotalVuelos)</a></div>
+            <div class="col-6 col-md-3 col-lg-2"><a asp-controller="Itinerarios" asp-action="Index" class="btn btn-outline-dark w-100 btn-sm">Itinerarios</a></div>
+            <div class="col-6 col-md-3 col-lg-2"><a asp-controller="Pasajeros" asp-action="Index" class="btn btn-outline-dark w-100 btn-sm">Pasajeros (@ViewBag.TotalPasajeros)</a></div>
+            <div class="col-6 col-md-3 col-lg-2"><a asp-controller="Reservas" asp-action="Index" class="btn btn-outline-primary w-100 btn-sm">Reservas</a></div>
+            <div class="col-6 col-md-3 col-lg-2"><a asp-controller="Compras" asp-action="Index" class="btn btn-outline-primary w-100 btn-sm">Compras y Pagos</a></div>
+            <div class="col-6 col-md-3 col-lg-2"><a asp-controller="Counter" asp-action="Index" class="btn btn-outline-primary w-100 btn-sm">Mostrador Counter</a></div>
+            <div class="col-6 col-md-3 col-lg-2"><a asp-controller="Roles" asp-action="Index" class="btn btn-vip w-100 btn-sm">Roles MOD-11 (@ViewBag.TotalRoles)</a></div>
+            <div class="col-6 col-md-3 col-lg-2"><a asp-controller="Roles" asp-action="Usuarios" class="btn btn-vip w-100 btn-sm">Usuarios (@ViewBag.TotalUsuarios)</a></div>
+            <div class="col-6 col-md-3 col-lg-2"><a asp-controller="Reportes" asp-action="Index" class="btn btn-success w-100 btn-sm">Reportes</a></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Ocupación de Próximos Vuelos -->
+    <div class="col-lg-7">
+        <div class="card vip-card shadow-sm h-100">
+            <div class="card-header bg-light fw-semibold text-navy">Ocupación de Vuelos Programados y Confirmados</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Vuelo</th>
+                                <th>Fecha / Hora</th>
+                                <th>Avión</th>
+                                <th>Ocupación (sobre 7)</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var v in Model)
+                            {
+                                var ocu = ocupacion.TryGetValue(v.Id, out var c) ? c : 0;
+                                var pct = (int)Math.Round(ocu * 100.0 / v.CapacidadTotal);
+                                <tr>
+                                    <td>
+                                        <a asp-controller="Vuelos" asp-action="Details" asp-route-id="@v.Id" class="fw-bold text-navy text-decoration-none">@v.CodigoVuelo</a>
+                                        <small class="d-block text-muted">@v.RutaCorta</small>
+                                    </td>
+                                    <td class="small">@v.FechaOperacion.ToString("dd/MM/yyyy")<br />@v.HorarioCorto</td>
+                                    <td><span class="badge bg-light text-dark border">@(v.Aeronave?.Matricula ?? "Sin asignar")</span></td>
+                                    <td style="min-width:130px;">
+                                        <div class="d-flex justify-content-between small">
+                                            <span>@ocu / @v.CapacidadTotal</span>
+                                            <span>@pct%</span>
+                                        </div>
+                                        <div class="progress" style="height:6px;">
+                                            <div class="progress-bar @(pct >= 85 ? "bg-danger" : pct >= 50 ? "bg-warning" : "bg-success")" style="width:@pct%"></div>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge @v.EstadoBadgeClass">@v.Estado</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estado Flota + Compras Recientes -->
+    <div class="col-lg-5">
+        <div class="card vip-card shadow-sm mb-4">
+            <div class="card-header bg-light fw-semibold text-navy">Estado de la Flota Ejecutiva</div>
+            <div class="card-body p-0">
+                <table class="table table-sm align-middle mb-0">
+                    <tbody>
+                        @foreach (var a in aeronaves)
+                        {
+                            <tr>
+                                <td class="fw-bold text-navy ps-3">@a.Matricula</td>
+                                <td class="small">@a.Modelo.Fabricante @a.Modelo.Nombre (@a.Modelo.CapacidadAsientos asientos)</td>
+                                <td class="text-end pe-3"><span class="badge @a.EstadoBadgeClass">@a.Estado</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card vip-card shadow-sm">
+            <div class="card-header bg-light fw-semibold text-navy">Compras Recientes</div>
+            <div class="card-body p-0">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">Reserva</th>
+                            <th>Importe</th>
+                            <th>Estado</th>
+                            <th class="text-end pe-3">Ver</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in comprasRecientes)
+                        {
+                            var res = reservasDict.TryGetValue(c.ReservaId, out var r) ? r : null;
+                            <tr>
+                                <td class="ps-3 fw-semibold">@(res?.CodigoReserva ?? "-")</td>
+                                <td>$@c.Importe.ToString("N2")</td>
+                                <td><span class="badge @c.EstadoBadgeClass">@c.Estado</span></td>
+                                <td class="text-end pe-3">
+                                    <a asp-controller="Compras" asp-action="Comprobante" asp-route-id="@c.Id" class="btn btn-sm btn-outline-dark py-0">Doc</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
