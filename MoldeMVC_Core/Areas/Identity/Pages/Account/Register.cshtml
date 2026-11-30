@@ -1,72 +1,94 @@
 ﻿@page
 @model RegisterModel
 @{
-    ViewData["Title"] = "Register";
+    ViewData["Title"] = "Registro de Cuenta";
 }
 
-<h1>@ViewData["Title"]</h1>
+<div class="row justify-content-center my-4">
+    <div class="col-lg-5 col-md-7">
+        <div class="card vip-card shadow-sm">
+            <div class="card-header vip-card-header py-3">
+                <h4 class="mb-0 text-white">Crear Cuenta · Aerolínea VIP</h4>
+                <small class="text-gold">Registro público de pasajeros</small>
+            </div>
+            <div class="card-body p-4">
+                <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
 
-<div class="row">
-    <div class="col-md-4">
-        <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post">
-            <h2>Create a new account.</h2>
-            <hr />
-            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
-            @* Nuevo campo para el usuario *@
+                    <div class="form-floating mb-3">
+                        <input asp-for="Input.UserName" class="form-control" autocomplete="username" aria-required="true" placeholder="usuario" />
+                        <label asp-for="Input.UserName">Nombre de Usuario</label>
+                        <span asp-validation-for="Input.UserName" class="text-danger small"></span>
+                    </div>
 
-            <div class="form-floating mb-3">
-                <input asp-for="Input.UserName" class="form-control" autocomplete="username" aria-required="true" placeholder="usuario" />
-                <label asp-for="Input.UserName">Usuario</label>
-                <span asp-validation-for="Input.UserName" class="text-danger"></span>
-            </div>
+                    <div class="form-floating mb-3">
+                        <input asp-for="Input.Email" class="form-control" autocomplete="email" aria-required="true" placeholder="correo@ejemplo.com" />
+                        <label asp-for="Input.Email">Correo Electrónico</label>
+                        <span asp-validation-for="Input.Email" class="text-danger small"></span>
+                    </div>
 
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
-                <label asp-for="Input.Email">Email</label>
-                <span asp-validation-for="Input.Email" class="text-danger"></span>
+                    <div class="form-floating mb-3">
+                        <select asp-for="Input.Rol" asp-items="Model.RolesDisponibles" class="form-select" aria-required="true"></select>
+                        <label asp-for="Input.Rol">Tipo de Cuenta (Rol)</label>
+                        <span asp-validation-for="Input.Rol" class="text-danger small"></span>
+                        <div class="form-text">
+                            Por seguridad, el registro público únicamente asigna el rol <strong>Pasajero</strong>. Los roles operativos y administrativos se gestionan internamente.
+                        </div>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <input asp-for="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="contraseña" />
+                        <label asp-for="Input.Password">Contraseña</label>
+                        <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="confirmar contraseña" />
+                        <label asp-for="Input.ConfirmPassword">Confirmar Contraseña</label>
+                        <span asp-validation-for="Input.ConfirmPassword" class="text-danger small"></span>
+                    </div>
+
+                    <button id="registerSubmit" type="submit" class="w-100 btn btn-vip btn-lg mb-3">Registrarse</button>
+
+                    <div class="text-center small">
+                        ¿Ya tiene una cuenta? <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Iniciar Sesión</a>
+                    </div>
+                </form>
             </div>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
-                <label asp-for="Input.Password">Password</label>
-                <span asp-validation-for="Input.Password" class="text-danger"></span>
-            </div>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
-                <label asp-for="Input.ConfirmPassword">Confirm Password</label>
-                <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
-            </div>
-            <button id="registerSubmit" type="submit" class="w-100 btn btn-lg btn-primary">Register</button>
-        </form>
+        </div>
     </div>
-    <div class="col-md-6 col-md-offset-2">
-        <section>
-            <h3>Use another service to register.</h3>
-            <hr />
-            @{
-                if ((Model.ExternalLogins?.Count ?? 0) == 0)
+
+    <div class="col-lg-5 col-md-7 mt-4 mt-lg-0">
+        <div class="card vip-card shadow-sm h-100">
+            <div class="card-header bg-light py-3 border-bottom">
+                <h5 class="mb-0 text-navy">Registro Federado (OAuth 2.0)</h5>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-muted">
+                    Registre su cuenta de pasajero en segundos mediante un proveedor externo autenticado con OpenID Connect / OAuth 2.0.
+                </p>
+                @if ((Model.ExternalLogins?.Count ?? 0) == 0)
                 {
-                    <div>
-                        <p>
-                            There are no external authentication services configured. See this <a href="https://go.microsoft.com/fwlink/?LinkID=532715">article
-                            about setting up this ASP.NET application to support logging in via external services</a>.
-                        </p>
+                    <div class="alert alert-info small">
+                        No hay servicios de autenticación externa configurados actualmente.
                     </div>
                 }
                 else
                 {
-                    <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="form-horizontal">
-                        <div>
-                            <p>
-                                @foreach (var provider in Model.ExternalLogins!)
-                                {
-                                    <button type="submit" class="btn btn-primary" name="provider" value="@provider.Name" title="Log in using your @provider.DisplayName account">@provider.DisplayName</button>
-                                }
-                            </p>
+                    <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post">
+                        <div class="d-grid gap-2">
+                            @foreach (var provider in Model.ExternalLogins!)
+                            {
+                                <button type="submit" class="btn btn-outline-dark btn-lg" name="provider" value="@provider.Name"
+                                        title="Registrarse con @provider.DisplayName">
+                                    Registrarse con @provider.DisplayName
+                                </button>
+                            }
                         </div>
                     </form>
                 }
-            }
-        </section>
+            </div>
+        </div>
     </div>
 </div>
 

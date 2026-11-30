@@ -1,10 +1,19 @@
 ﻿@page
 @model AccessDeniedModel
 @{
-    ViewData["Title"] = "Access denied";
+    ViewData["Title"] = "Acceso Denegado";
 }
 
-<header>
-    <h1 class="text-danger">@ViewData["Title"]</h1>
-    <p class="text-danger">You do not have access to this resource.</p>
-</header>
+<div class="row justify-content-center my-5">
+    <div class="col-md-6 text-center">
+        <div class="card vip-card shadow-sm border-danger">
+            <div class="card-body p-5">
+                <h2 class="text-danger fw-bold mb-3">Acceso Denegado</h2>
+                <p class="text-muted mb-4">
+                    Su cuenta actual no posee los permisos requeridos para acceder a este módulo de Aerolínea VIP.
+                </p>
+                <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-vip">Volver al Inicio</a>
+            </div>
+        </div>
+    </div>
+</div>

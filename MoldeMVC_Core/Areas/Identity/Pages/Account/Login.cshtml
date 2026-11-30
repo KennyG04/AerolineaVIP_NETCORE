@@ -2,88 +2,91 @@
 @model LoginModel
 
 @{
-    ViewData["Title"] = "Log in";
+    ViewData["Title"] = "Iniciar Sesión";
 }
 
-<h1>@ViewData["Title"]</h1>
-<div class="row">
-    <div class="col-md-4">
-        <section>
-            <form id="account" method="post">
-                <h2>Use a local account to log in.</h2>
-                <hr />
-                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+<div class="row justify-content-center my-4">
+    <div class="col-lg-5 col-md-7">
+        <div class="card vip-card shadow-sm">
+            <div class="card-header vip-card-header py-3">
+                <h4 class="mb-0 text-white">Iniciar Sesión · Aerolínea VIP</h4>
+                <small class="text-gold">Acceso con credenciales locales</small>
+            </div>
+            <div class="card-body p-4">
+                <form id="account" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
 
-                @* Nuevo campo para el usuario *@
-
-                <div class="form-floating mb-3">
-                    <input asp-for="Input.UserName" class="form-control" autocomplete="username" aria-required="true" placeholder="usuario" />
-                    <label asp-for="Input.UserName">Usuario</label>
-                    <span asp-validation-for="Input.UserName" class="text-danger"></span>
-                </div>
-
-@*                 <div class="form-floating mb-3">
-                    <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
-                    <label asp-for="Input.Email" class="form-label">Email</label>
-                    <span asp-validation-for="Input.Email" class="text-danger"></span>
-                </div> *@
-                <div class="form-floating mb-3">
-                    <input asp-for="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="password" />
-                    <label asp-for="Input.Password" class="form-label">Password</label>
-                    <span asp-validation-for="Input.Password" class="text-danger"></span>
-                </div>
-                <div class="checkbox mb-3">
-                    <label asp-for="Input.RememberMe" class="form-label">
-                        <input class="form-check-input" asp-for="Input.RememberMe" />
-                        @Html.DisplayNameFor(m => m.Input.RememberMe)
-                    </label>
-                </div>
-                <div>
-                    <button id="login-submit" type="submit" class="w-100 btn btn-lg btn-primary">Log in</button>
-                </div>
-                <div>
-                    <p>
-                        <a id="forgot-password" asp-page="./ForgotPassword">Forgot your password?</a>
-                    </p>
-                    <p>
-                        <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Register as a new user</a>
-                    </p>
-                    <p>
-                        <a id="resend-confirmation" asp-page="./ResendEmailConfirmation">Resend email confirmation</a>
-                    </p>
-                </div>
-            </form>
-        </section>
-    </div>
-    <div class="col-md-6 col-md-offset-2">
-        <section>
-            <h3>Use another service to log in.</h3>
-            <hr />
-            @{
-                if ((Model.ExternalLogins?.Count ?? 0) == 0)
-                {
-                    <div>
-                        <p>
-                            There are no external authentication services configured. See this <a href="https://go.microsoft.com/fwlink/?LinkID=532715">article
-                            about setting up this ASP.NET application to support logging in via external services</a>.
-                        </p>
+                    <div class="form-floating mb-3">
+                        <input asp-for="Input.UserName" class="form-control" autocomplete="username" aria-required="true" placeholder="usuario o correo" />
+                        <label asp-for="Input.UserName">Usuario o Correo Electrónico</label>
+                        <span asp-validation-for="Input.UserName" class="text-danger small"></span>
                     </div>
-                }
-                else
-                {
-                    <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="form-horizontal">
-                        <div>
-                            <p>
+
+                    <div class="form-floating mb-3">
+                        <input asp-for="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="contraseña" />
+                        <label asp-for="Input.Password">Contraseña</label>
+                        <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" asp-for="Input.RememberMe" />
+                        <label asp-for="Input.RememberMe" class="form-check-label">Recordar sesión</label>
+                    </div>
+
+                    <button id="login-submit" type="submit" class="w-100 btn btn-vip btn-lg mb-3">Ingresar</button>
+
+                    <div class="d-flex justify-content-between small">
+                        <a id="forgot-password" asp-page="./ForgotPassword">¿Olvidó su contraseña?</a>
+                        <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Crear una cuenta nueva</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5 col-md-7 mt-4 mt-lg-0">
+        <div class="card vip-card shadow-sm h-100">
+            <div class="card-header bg-light py-3 border-bottom">
+                <h5 class="mb-0 text-navy">Acceso Federado (OAuth 2.0 / OpenID Connect)</h5>
+            </div>
+            <div class="card-body p-4 d-flex flex-column justify-content-between">
+                <div>
+                    <p class="text-muted">
+                        También puede iniciar sesión de forma segura usando un proveedor externo integrado con ASP.NET Core Identity.
+                    </p>
+                    @if ((Model.ExternalLogins?.Count ?? 0) == 0)
+                    {
+                        <div class="alert alert-info small">
+                            No hay proveedores externos activos. Configure <code>Authentication:Google</code> en <code>appsettings.json</code>.
+                        </div>
+                    }
+                    else
+                    {
+                        <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post">
+                            <div class="d-grid gap-2">
                                 @foreach (var provider in Model.ExternalLogins!)
                                 {
-                                    <button type="submit" class="btn btn-primary" name="provider" value="@provider.Name" title="Log in using your @provider.DisplayName account">@provider.DisplayName</button>
+                                    <button type="submit" class="btn btn-outline-dark btn-lg" name="provider" value="@provider.Name"
+                                            title="Iniciar sesión con su cuenta de @provider.DisplayName">
+                                        Continuar con @provider.DisplayName
+                                    </button>
                                 }
-                            </p>
-                        </div>
-                    </form>
-                }
-            }
-        </section>
+                            </div>
+                        </form>
+                    }
+                </div>
+
+                <div class="mt-4 pt-3 border-top">
+                    <h6 class="text-navy fw-semibold mb-2">Cuentas de prueba inicializadas por código</h6>
+                    <ul class="list-unstyled small text-muted mb-0">
+                        <li><strong>Superusuario:</strong> <code>superadmin</code> / <code>Super123!</code></li>
+                        <li><strong>Administrador:</strong> <code>admin</code> / <code>Admin123!</code></li>
+                        <li><strong>Counter:</strong> <code>counter</code> / <code>Counter123!</code></li>
+                        <li><strong>Pasajero:</strong> <code>pasajero</code> / <code>Pasajero123!</code></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
