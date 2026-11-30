@@ -1,0 +1,101 @@
+@model MoldeMVC_Core.Models.Compra
+
+@{
+    ViewData["Title"] = "Comprobante de Operación";
+    var reserva = ViewBag.Reserva as MoldeMVC_Core.Models.Reserva;
+    var asignaciones = ViewBag.Asignaciones as List<MoldeMVC_Core.Models.ReservaPasajeroVuelo> ?? new List<MoldeMVC_Core.Models.ReservaPasajeroVuelo>();
+    var vuelos = ViewBag.VuelosDict as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+    var pasajeros = ViewBag.PasajerosDict as Dictionary<string, MoldeMVC_Core.Models.Pasajero> ?? new Dictionary<string, MoldeMVC_Core.Models.Pasajero>();
+    var emisor = ViewBag.DatosEmisor as MoldeMVC_Core.Models.DatosEmisor;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
+    <h2 class="text-navy fw-bold mb-0">Visualización de Comprobantes (Pantalla 16)</h2>
+    <div class="d-flex gap-2">
+        <button onclick="window.print()" class="btn btn-vip">Imprimir / Guardar PDF</button>
+        <a asp-action="MisCompras" class="btn btn-outline-secondary">Mis Comprobantes</a>
+    </div>
+</div>
+
+<div class="card vip-card shadow-sm">
+    <div class="card-header vip-card-header text-white p-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h3 class="mb-1 fw-bold">@(emisor?.NombreComercial ?? "Aerolínea VIP (proyecto académico)")</h3>
+            <div class="small text-gold">Identificación: @(emisor?.Identificacion ?? "Proyecto Académico") · @(emisor?.Direccion ?? "Quito, Ecuador")</div>
+        </div>
+        <div class="text-end">
+            <span class="badge @Model.EstadoBadgeClass fs-6">@Model.Estado</span>
+            <div class="small mt-1">Reserva: <strong>@reserva?.CodigoReserva</strong></div>
+        </div>
+    </div>
+    <div class="card-body p-4">
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <h6 class="text-navy fw-bold">Documentos Emitidos</h6>
+                @foreach (var comp in Model.Comprobantes)
+                {
+                    <div class="border rounded p-2 mb-2 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong class="text-navy">@comp.Tipo</strong> · <code>@comp.Numero</code><br />
+                            <small class="text-muted">Emitido: @comp.FechaEmision.ToString("dd/MM/yyyy HH:mm")</small>
+                        </div>
+                        <span class="badge @(comp.Estado == "EMITIDO" ? "bg-success" : "bg-danger")">@comp.Estado</span>
+                    </div>
+                }
+            </div>
+            <div class="col-md-6">
+                <h6 class="text-navy fw-bold">Transacciones de Pago (Simulado)</h6>
+                @foreach (var p in Model.Pagos)
+                {
+                    <div class="border rounded p-2 mb-2 small">
+                        <div class="d-flex justify-content-between">
+                            <strong>@p.CodigoOperacion</strong>
+                            <span class="badge @(p.Estado == "APROBADO" ? "bg-success" : p.Estado == "REVERSADO" ? "bg-warning text-dark" : "bg-danger")">@p.Estado</span>
+                        </div>
+                        <div>@p.MetodoPago · @p.MarcaTarjeta terminada en ****@p.UltimosCuatroDigitos · $@p.Importe.ToString("N2")</div>
+                        <div class="text-muted">@p.FechaPago.ToString("dd/MM/yyyy HH:mm") — @p.MensajeResultado</div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <h6 class="text-navy fw-bold">Detalle de Servicios Aéreos</h6>
+        <div class="table-responsive mb-3">
+            <table class="table table-bordered align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Vuelo</th>
+                        <th>Ruta y Fecha</th>
+                        <th>Pasajero</th>
+                        <th>Asiento</th>
+                        <th class="text-end">Importe (USD)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var asig in asignaciones)
+                    {
+                        var v = vuelos.TryGetValue(asig.VueloId, out var fv) ? fv : null;
+                        var p = pasajeros.TryGetValue(asig.PasajeroId, out var fp) ? fp : null;
+                        <tr>
+                            <td>@(v?.CodigoVuelo ?? "-")</td>
+                            <td>@(v != null ? $"{v.RutaCompleta} · {v.FechaOperacion:dd/MM/yyyy} {v.HorarioCorto}" : asig.VueloId)</td>
+                            <td>@(p != null ? $"{p.NombreCompleto} ({p.DocumentoFormateado})" : asig.PasajeroId)</td>
+                            <td>@asig.CodigoAsiento</td>
+                            <td class="text-end">$@asig.ImporteTramo.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="4" class="text-end">TOTAL @Model.Moneda</th>
+                        <th class="text-end fs-5 text-navy">$@Model.Importe.ToString("N2")</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <div class="alert alert-secondary small mb-0">
+            <strong>Aviso legal:</strong> @(emisor?.LeyendaComprobante ?? "Comprobante académico de una operación simulada. No constituye factura tributaria ni documento autorizado.")
+        </div>
+    </div>
+</div>

@@ -1,0 +1,56 @@
+@model IEnumerable<MoldeMVC_Core.Models.Compra>
+
+@{
+    ViewData["Title"] = "Mis Compras y Comprobantes";
+    var reservas = ViewBag.ReservasDict as Dictionary<string, MoldeMVC_Core.Models.Reserva> ?? new Dictionary<string, MoldeMVC_Core.Models.Reserva>();
+}
+
+<h2 class="text-navy fw-bold mb-1">Mis Compras y Comprobantes (Pantalla 16)</h2>
+<p class="text-muted mb-4">Consulte sus comprobantes de confirmación, facturas académicas y notas de crédito emitidas.</p>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Aún no registra compras ni comprobantes emitidos.</div>
+}
+else
+{
+    <div class="card vip-card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Reserva</th>
+                            <th>Fecha Compra</th>
+                            <th>Importe</th>
+                            <th>Estado</th>
+                            <th>Comprobantes</th>
+                            <th class="text-end">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model)
+                        {
+                            var res = reservas.TryGetValue(c.ReservaId, out var r) ? r : null;
+                            <tr>
+                                <td class="fw-bold text-navy">@(res?.CodigoReserva ?? c.ReservaId)</td>
+                                <td>@c.FechaCompra.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="fw-semibold">$@c.Importe.ToString("N2") @c.Moneda</td>
+                                <td><span class="badge @c.EstadoBadgeClass">@c.Estado</span></td>
+                                <td class="small">
+                                    @foreach (var comp in c.Comprobantes)
+                                    {
+                                        <span class="badge bg-light text-dark border me-1">@comp.Numero</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <a asp-action="Comprobante" asp-route-id="@c.Id" class="btn btn-sm btn-vip">Ver Comprobante</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}

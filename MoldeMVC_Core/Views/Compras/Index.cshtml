@@ -1,0 +1,66 @@
+@model IEnumerable<MoldeMVC_Core.Models.Compra>
+
+@{
+    ViewData["Title"] = "Registro de Compras y Pagos";
+    var reservas = ViewBag.ReservasDict as Dictionary<string, MoldeMVC_Core.Models.Reserva> ?? new Dictionary<string, MoldeMVC_Core.Models.Reserva>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-navy fw-bold mb-1">Compras, Pagos Simulados y Comprobantes</h2>
+        <p class="text-muted mb-0">Historial completo de operaciones comerciales en Aerolínea VIP.</p>
+    </div>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <select name="estado" class="form-select form-select-sm">
+            <option value="">-- Todos los estados --</option>
+            <option value="PAGADA" selected="@(ViewBag.EstadoFiltro == "PAGADA")">PAGADA</option>
+            <option value="PENDIENTE" selected="@(ViewBag.EstadoFiltro == "PENDIENTE")">PENDIENTE</option>
+            <option value="ANULADA" selected="@(ViewBag.EstadoFiltro == "ANULADA")">ANULADA</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-vip">Filtrar</button>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Limpiar</a>
+    </div>
+</form>
+
+<div class="card vip-card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Reserva</th>
+                        <th>Fecha</th>
+                        <th>Importe</th>
+                        <th>Último Pago</th>
+                        <th>Estado</th>
+                        <th class="text-end">Comprobante</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        var res = reservas.TryGetValue(c.ReservaId, out var r) ? r : null;
+                        var pago = c.UltimoPago;
+                        <tr>
+                            <td>#@c.IdSql</td>
+                            <td class="fw-bold text-navy">@(res?.CodigoReserva ?? c.ReservaId)</td>
+                            <td class="small">@c.FechaCompra.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="fw-semibold">$@c.Importe.ToString("N2")</td>
+                            <td class="small">@(pago != null ? $"{pago.MarcaTarjeta} ****{pago.UltimosCuatroDigitos} ({pago.Estado})" : "-")</td>
+                            <td><span class="badge @c.EstadoBadgeClass">@c.Estado</span></td>
+                            <td class="text-end">
+                                <a asp-action="Comprobante" asp-route-id="@c.Id" class="btn btn-sm btn-outline-dark">Ver Comprobante</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

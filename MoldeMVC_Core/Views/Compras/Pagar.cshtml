@@ -1,0 +1,146 @@
+@model MoldeMVC_Core.Models.Reserva
+
+@{
+    ViewData["Title"] = $"Pago Simulado · {Model.CodigoReserva}";
+    var asignaciones = ViewBag.Asignaciones as List<MoldeMVC_Core.Models.ReservaPasajeroVuelo> ?? new List<MoldeMVC_Core.Models.ReservaPasajeroVuelo>();
+    var vuelos = ViewBag.VuelosDict as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+    var pasajeros = ViewBag.PasajerosDict as Dictionary<string, MoldeMVC_Core.Models.Pasajero> ?? new Dictionary<string, MoldeMVC_Core.Models.Pasajero>();
+    var metodos = ViewBag.MetodosPago as List<MoldeMVC_Core.Models.Catalogo> ?? new List<MoldeMVC_Core.Models.Catalogo>();
+    var marcas = ViewBag.MarcasTarjeta as List<MoldeMVC_Core.Models.Catalogo> ?? new List<MoldeMVC_Core.Models.Catalogo>();
+    decimal total = ViewBag.TotalReserva != null ? (decimal)ViewBag.TotalReserva : 0m;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-navy fw-bold mb-1">Proceso de Compra y Pago Simulado (Pantalla 11)</h2>
+        <p class="text-muted mb-0">Reserva <strong>@Model.CodigoReserva</strong> · Total a pagar: <strong>$@total.ToString("N2") USD</strong></p>
+    </div>
+    <a asp-controller="Reservas" asp-action="Gestionar" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Volver a Reserva</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card vip-card shadow-sm">
+            <div class="card-header vip-card-header text-white">Pasarela de Pago Académica (Simulada)</div>
+            <div class="card-body p-4">
+                <div class="alert alert-info small">
+                    <strong>Simulación académica:</strong> No se realiza ningún cobro real ni se almacena el número completo de tarjeta (únicamente se guardan los últimos 4 dígitos).
+                </div>
+
+                <form asp-action="ProcesarPago" method="post">
+                    <input type="hidden" name="reservaId" value="@Model.Id" />
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Método de Pago</label>
+                            <select name="metodoPago" class="form-select" required>
+                                @if (metodos.Count > 0)
+                                {
+                                    foreach (var m in metodos)
+                                    {
+                                        <option value="@m.Codigo">@m.Descripcion</option>
+                                    }
+                                }
+                                else
+                                {
+                                    <option value="TARJETA_CREDITO">Tarjeta de crédito</option>
+                                    <option value="TARJETA_DEBITO">Tarjeta de débito</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Marca de Tarjeta</label>
+                            <select name="marcaTarjeta" class="form-select" required>
+                                @if (marcas.Count > 0)
+                                {
+                                    foreach (var mc in marcas)
+                                    {
+                                        <option value="@mc.Codigo">@mc.Descripcion</option>
+                                    }
+                                }
+                                else
+                                {
+                                    <option value="VISA">Visa</option>
+                                    <option value="MASTERCARD">Mastercard</option>
+                                    <option value="AMEX">American Express</option>
+                                    <option value="DINERS">Diners Club</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Número de Tarjeta (Ficticio)</label>
+                        <input name="numeroTarjeta" class="form-control" maxlength="19" placeholder="4532 0100 0000 1234" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Nombre del Titular</label>
+                        <input name="nombreTitular" class="form-control text-uppercase" placeholder="NOMBRE APELLIDO" required />
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Vencimiento (MM/AA)</label>
+                            <input type="text" class="form-control" placeholder="12/28" maxlength="5" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">CVV</label>
+                            <input type="password" class="form-control" placeholder="123" maxlength="4" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-4 p-3 rounded bg-light border">
+                        <label class="form-label fw-semibold text-navy">Resultado Simulado de Pasarela</label>
+                        <select name="resultadoSimulado" class="form-select">
+                            <option value="APROBADO">Simular Pago APROBADO (Confirma reserva y emite comprobantes)</option>
+                            <option value="RECHAZADO">Simular Pago RECHAZADO (Mantiene reserva PENDIENTE)</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-vip btn-lg w-100">Pagar $@total.ToString("N2") USD (Simulado)</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card vip-card shadow-sm">
+            <div class="card-header bg-light fw-semibold text-navy">Resumen de la Compra</div>
+            <div class="card-body p-0">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Vuelo</th>
+                            <th>Pasajero</th>
+                            <th>Asiento</th>
+                            <th class="text-end">Importe</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var asig in asignaciones)
+                        {
+                            var v = vuelos.TryGetValue(asig.VueloId, out var fv) ? fv : null;
+                            var p = pasajeros.TryGetValue(asig.PasajeroId, out var fp) ? fp : null;
+                            <tr>
+                                <td class="small">
+                                    <strong>@(v != null ? v.RutaCorta : asig.VueloId)</strong><br />
+                                    <span class="text-muted">@(v != null ? $"{v.FechaOperacion:dd/MM/yyyy} · {v.HorarioCorto}" : "")</span>
+                                </td>
+                                <td class="small">@(p != null ? p.NombreCompleto : asig.PasajeroId)</td>
+                                <td><span class="badge bg-navy">@asig.CodigoAsiento</span></td>
+                                <td class="text-end">$@asig.ImporteTramo.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <th colspan="3" class="text-end">Total USD:</th>
+                            <th class="text-end fs-5 text-navy">$@total.ToString("N2")</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,93 @@
+@model MoldeMVC_Core.Models.Compra
+
+@{
+    ViewData["Title"] = "Confirmación de Compra";
+    var reserva = ViewBag.Reserva as MoldeMVC_Core.Models.Reserva;
+    var asignaciones = ViewBag.Asignaciones as List<MoldeMVC_Core.Models.ReservaPasajeroVuelo> ?? new List<MoldeMVC_Core.Models.ReservaPasajeroVuelo>();
+    var vuelos = ViewBag.VuelosDict as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+    var pasajeros = ViewBag.PasajerosDict as Dictionary<string, MoldeMVC_Core.Models.Pasajero> ?? new Dictionary<string, MoldeMVC_Core.Models.Pasajero>();
+    var pago = Model.PagoAprobado ?? Model.UltimoPago;
+}
+
+<div class="card vip-card shadow-sm border-success mb-4">
+    <div class="card-body p-4 text-center">
+        <span class="badge bg-success fs-6 mb-2">COMPRA CONFIRMADA · PAGO APROBADO</span>
+        <h2 class="text-navy fw-bold">¡Gracias por volar con Aerolínea VIP! (Pantalla 12)</h2>
+        <p class="text-muted mb-3">
+            Código de Reserva: <strong class="text-navy fs-5">@reserva?.CodigoReserva</strong> ·
+            Operación: <code>@pago?.CodigoOperacion</code> ·
+            Importe: <strong>$@Model.Importe.ToString("N2") @Model.Moneda</strong>
+        </p>
+        <div class="d-flex justify-content-center flex-wrap gap-2">
+            <a asp-action="Comprobante" asp-route-id="@Model.Id" class="btn btn-vip">Ver Comprobantes Emitidos</a>
+            @if (reserva != null)
+            {
+                <a asp-controller="CheckIn" asp-action="Realizar" asp-route-reservaId="@reserva.Id" class="btn btn-success">Ir al Check-in</a>
+            }
+            <a asp-controller="Reservas" asp-action="MisReservas" class="btn btn-outline-secondary">Mis Reservas</a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card vip-card shadow-sm">
+            <div class="card-header vip-card-header text-white">Pasajes Confirmados</div>
+            <div class="card-body p-0">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Vuelo</th>
+                            <th>Fecha / Hora</th>
+                            <th>Pasajero</th>
+                            <th>Asiento</th>
+                            <th class="text-end">Tarifa</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var asig in asignaciones)
+                        {
+                            var v = vuelos.TryGetValue(asig.VueloId, out var fv) ? fv : null;
+                            var p = pasajeros.TryGetValue(asig.PasajeroId, out var fp) ? fp : null;
+                            <tr>
+                                <td class="fw-semibold">@(v != null ? $"{v.CodigoVuelo} ({v.RutaCorta})" : asig.VueloId)</td>
+                                <td class="small">@(v != null ? $"{v.FechaOperacion:dd/MM/yyyy} · {v.HorarioCorto}" : "-")</td>
+                                <td>@(p != null ? p.NombreCompleto : asig.PasajeroId)</td>
+                                <td><span class="badge bg-navy">@asig.CodigoAsiento</span></td>
+                                <td class="text-end">$@asig.ImporteTramo.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card vip-card shadow-sm">
+            <div class="card-header bg-light fw-semibold text-navy">Detalle del Pago y Comprobantes</div>
+            <div class="card-body">
+                @if (pago != null)
+                {
+                    <p class="small mb-2">
+                        <strong>Método:</strong> @pago.MetodoPago (@pago.MarcaTarjeta ****@pago.UltimosCuatroDigitos)<br />
+                        <strong>Titular:</strong> @pago.NombreTitular<br />
+                        <strong>Fecha Pago:</strong> @pago.FechaPago.ToString("dd/MM/yyyy HH:mm")<br />
+                        <strong>Estado:</strong> <span class="badge bg-success">@pago.Estado</span>
+                    </p>
+                }
+                <hr />
+                <h6 class="text-navy fw-semibold">Comprobantes Emitidos</h6>
+                <ul class="list-group list-group-flush small">
+                    @foreach (var comp in Model.Comprobantes)
+                    {
+                        <li class="list-group-item px-0 d-flex justify-content-between">
+                            <span><strong>@comp.Tipo:</strong> @comp.Numero</span>
+                            <span class="badge @(comp.Estado == "EMITIDO" ? "bg-success" : "bg-danger")">@comp.Estado</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
