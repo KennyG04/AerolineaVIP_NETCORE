@@ -1,0 +1,69 @@
+@model MoldeMVC_Core.Models.Pasajero
+
+@{
+    ViewData["Title"] = $"Editar Pasajero {Model.NombreCompleto}";
+}
+
+<h2 class="text-navy fw-bold mb-3">Editar Datos del Pasajero</h2>
+
+<div class="row">
+    <div class="col-md-7">
+        <div class="card vip-card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Edit" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="IdSql" />
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold">Tipo de Documento</label>
+                            <select name="tipoDocumentoCodigo" class="form-select">
+                                <option value="CEDULA" selected="@(Model.TipoDocumento.Codigo == "CEDULA")">Cédula de Identidad</option>
+                                <option value="PASAPORTE" selected="@(Model.TipoDocumento.Codigo == "PASAPORTE")">Pasaporte</option>
+                            </select>
+                        </div>
+                        <div class="col-md-7">
+                            <label asp-for="NumeroDocumento" class="form-label fw-semibold"></label>
+                            <input asp-for="NumeroDocumento" class="form-control text-uppercase" />
+                            <span asp-validation-for="NumeroDocumento" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Nombres" class="form-label fw-semibold"></label>
+                            <input asp-for="Nombres" class="form-control" />
+                            <span asp-validation-for="Nombres" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Apellidos" class="form-label fw-semibold"></label>
+                            <input asp-for="Apellidos" class="form-control" />
+                            <span asp-validation-for="Apellidos" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="FechaNacimiento" class="form-label fw-semibold"></label>
+                            <input asp-for="FechaNacimiento" type="date" value="@(Model.FechaNacimiento?.ToString("yyyy-MM-dd"))" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Correo" class="form-label fw-semibold"></label>
+                            <input asp-for="Correo" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Telefono" class="form-label fw-semibold"></label>
+                            <input asp-for="Telefono" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-vip">Guardar Cambios</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

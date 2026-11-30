@@ -1,0 +1,72 @@
+@model MoldeMVC_Core.Models.Pasajero
+
+@{
+    ViewData["Title"] = "Registro de Datos del Pasajero";
+}
+
+<h2 class="text-navy fw-bold mb-1">Registro de Datos del Pasajero (Pantalla 9)</h2>
+<p class="text-muted mb-3">Complete la información de identificación requerida para la reserva y emisión de pasajes.</p>
+
+<div class="row">
+    <div class="col-md-7">
+        <div class="card vip-card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post">
+                    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold">Tipo de Documento</label>
+                            <select name="tipoDocumentoCodigo" class="form-select">
+                                <option value="CEDULA" selected="@(Model.TipoDocumento.Codigo == "CEDULA")">Cédula de Identidad</option>
+                                <option value="PASAPORTE" selected="@(Model.TipoDocumento.Codigo == "PASAPORTE")">Pasaporte</option>
+                            </select>
+                        </div>
+                        <div class="col-md-7">
+                            <label asp-for="NumeroDocumento" class="form-label fw-semibold"></label>
+                            <input asp-for="NumeroDocumento" class="form-control text-uppercase" placeholder="Ej. 1712345678 o PA990011" />
+                            <span asp-validation-for="NumeroDocumento" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Nombres" class="form-label fw-semibold"></label>
+                            <input asp-for="Nombres" class="form-control" />
+                            <span asp-validation-for="Nombres" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Apellidos" class="form-label fw-semibold"></label>
+                            <input asp-for="Apellidos" class="form-control" />
+                            <span asp-validation-for="Apellidos" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="FechaNacimiento" class="form-label fw-semibold"></label>
+                            <input asp-for="FechaNacimiento" type="date" class="form-control" />
+                            <span asp-validation-for="FechaNacimiento" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Correo" class="form-label fw-semibold"></label>
+                            <input asp-for="Correo" class="form-control" placeholder="opcional@correo.com" />
+                            <span asp-validation-for="Correo" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Telefono" class="form-label fw-semibold"></label>
+                            <input asp-for="Telefono" class="form-control" placeholder="0999999999" />
+                            <span asp-validation-for="Telefono" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-vip">Registrar Pasajero</button>
+                        <a href="javascript:history.back()" class="btn btn-outline-secondary">Volver</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

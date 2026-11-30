@@ -1,0 +1,72 @@
+@model MoldeMVC_Core.Models.Pasajero
+
+@{
+    ViewData["Title"] = $"Pasajero {Model.NombreCompleto}";
+    var asignaciones = ViewBag.Asignaciones as List<MoldeMVC_Core.Models.ReservaPasajeroVuelo> ?? new List<MoldeMVC_Core.Models.ReservaPasajeroVuelo>();
+    var vuelos = ViewBag.VuelosDict as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+}
+
+<h2 class="text-navy fw-bold mb-3">Detalle de Pasajero</h2>
+
+<div class="card vip-card shadow-sm mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Documento</dt>
+            <dd class="col-sm-9 fw-semibold">@Model.TipoDocumento.Descripcion (@Model.TipoDocumento.Codigo): @Model.NumeroDocumento</dd>
+            <dt class="col-sm-3">Nombre Completo</dt>
+            <dd class="col-sm-9 fw-bold text-navy">@Model.NombreCompleto</dd>
+            <dt class="col-sm-3">Fecha de Nacimiento</dt>
+            <dd class="col-sm-9">@(Model.FechaNacimiento?.ToString("dd/MM/yyyy") ?? "No registrada")</dd>
+            <dt class="col-sm-3">Correo Electrónico</dt>
+            <dd class="col-sm-9">@(Model.Correo ?? "No registrado")</dd>
+            <dt class="col-sm-3">Teléfono</dt>
+            <dd class="col-sm-9">@(Model.Telefono ?? "No registrado")</dd>
+            <dt class="col-sm-3">Fecha de Registro</dt>
+            <dd class="col-sm-9">@Model.FechaRegistro.ToString("dd/MM/yyyy HH:mm")</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card vip-card shadow-sm mb-3">
+    <div class="card-header bg-light fw-semibold text-navy">Historial de Vuelos Asignados (@asignaciones.Count)</div>
+    <div class="card-body p-0">
+        @if (asignaciones.Count == 0)
+        {
+            <p class="p-3 text-muted mb-0">Este pasajero no tiene vuelos asignados todavía.</p>
+        }
+        else
+        {
+            <table class="table table-sm mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Vuelo</th>
+                        <th>Fecha</th>
+                        <th>Asiento</th>
+                        <th>Importe</th>
+                        <th>Estado</th>
+                        <th>Check-in</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var asig in asignaciones)
+                    {
+                        var v = vuelos.TryGetValue(asig.VueloId, out var fv) ? fv : null;
+                        <tr>
+                            <td>@(v != null ? $"{v.CodigoVuelo} ({v.RutaCorta})" : asig.VueloId)</td>
+                            <td>@(v != null ? v.FechaOperacion.ToString("dd/MM/yyyy") : "-")</td>
+                            <td><span class="badge bg-navy">@asig.CodigoAsiento</span></td>
+                            <td>$@asig.ImporteTramo.ToString("N2")</td>
+                            <td>@asig.Estado</td>
+                            <td>@(asig.CheckIn != null ? asig.CheckIn.Estado : "Sin check-in")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+<div class="d-flex gap-2">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Editar</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+</div>

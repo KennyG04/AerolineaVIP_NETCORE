@@ -1,0 +1,25 @@
+@model MoldeMVC_Core.Models.Pasajero
+
+@{
+    ViewData["Title"] = $"Eliminar Pasajero {Model.NombreCompleto}";
+    long asignaciones = ViewBag.AsignacionesRelacionadas != null ? (long)ViewBag.AsignacionesRelacionadas : 0;
+}
+
+<h2 class="text-danger fw-bold mb-3">Eliminar Pasajero</h2>
+
+<div class="card vip-card shadow-sm border-danger">
+    <div class="card-body p-4">
+        <p>¿Está seguro de eliminar al pasajero <strong>@Model.NombreCompleto (@Model.DocumentoFormateado)</strong>?</p>
+        @if (asignaciones > 0)
+        {
+            <div class="alert alert-warning">
+                Este pasajero tiene <strong>@asignaciones registro(s) de asignación/reserva</strong> y no puede eliminarse para preservar el historial.
+            </div>
+        }
+        <form asp-action="Delete" method="post" class="d-flex gap-2">
+            <input type="hidden" asp-for="Id" />
+            <button type="submit" class="btn btn-danger" @(asignaciones > 0 ? "disabled" : "")>Confirmar Eliminación</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+        </form>
+    </div>
+</div>
