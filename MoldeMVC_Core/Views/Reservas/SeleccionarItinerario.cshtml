@@ -1,0 +1,95 @@
+@model MoldeMVC_Core.Models.Itinerario
+
+@{
+    ViewData["Title"] = $"Reservar Itinerario {Model.Referencia}";
+    var vuelos = ViewBag.VuelosOrdenados as List<MoldeMVC_Core.Models.Vuelo> ?? new List<MoldeMVC_Core.Models.Vuelo>();
+    var asientosComunes = ViewBag.AsientosComunes as List<int> ?? new List<int>();
+    var pasajeros = ViewBag.Pasajeros as List<MoldeMVC_Core.Models.Pasajero> ?? new List<MoldeMVC_Core.Models.Pasajero>();
+    decimal total = ViewBag.TarifaTotal != null ? (decimal)ViewBag.TarifaTotal : 0m;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="text-navy fw-bold mb-1">Reserva de Itinerario Completo · @Model.Referencia</h2>
+        <p class="text-muted mb-0">@Model.Nombre (@vuelos.Count tramos · Total: <strong>$@total.ToString("N2") USD</strong>)</p>
+    </div>
+    <a asp-controller="VuelosPublico" asp-action="Buscar" class="btn btn-outline-secondary">Volver</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card vip-card shadow-sm">
+            <div class="card-header vip-card-header text-white">Tramos Incluidos en el Itinerario</div>
+            <div class="card-body p-0">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tramo</th>
+                            <th>Vuelo / Ruta</th>
+                            <th>Fecha y Horario</th>
+                            <th>Tarifa</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            int orden = 1;
+                        }
+                        @foreach (var v in vuelos)
+                        {
+                            <tr>
+                                <td><span class="badge bg-navy">#@(orden++)</span></td>
+                                <td class="fw-semibold">@v.CodigoVuelo · @v.RutaCompleta</td>
+                                <td>@v.FechaOperacion.ToString("dd/MM/yyyy") (@v.HorarioCorto)</td>
+                                <td>$@v.Ruta.TarifaReferencial.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card vip-card shadow-sm">
+            <div class="card-header bg-light fw-semibold text-navy">Asignar Asiento y Pasajero</div>
+            <div class="card-body p-4">
+                @if (asientosComunes.Count == 0)
+                {
+                    <div class="alert alert-danger mb-0">
+                        No hay un asiento libre común en todos los tramos de este itinerario. Puede reservar cada tramo individualmente desde Resultados.
+                    </div>
+                }
+                else
+                {
+                    <form asp-action="CrearDesdeItinerario" method="post">
+                        <input type="hidden" name="itinerarioId" value="@Model.Id" />
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Asiento Disponible en Todos los Tramos</label>
+                            <select name="numeroAsiento" class="form-select" required>
+                                @foreach (var num in asientosComunes)
+                                {
+                                    var codigo = new MoldeMVC_Core.Models.ReservaPasajeroVuelo { NumeroAsiento = num }.CodigoAsiento;
+                                    <option value="@num">Asiento @codigo (#@num)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Pasajero</label>
+                            <select name="pasajeroId" class="form-select" required>
+                                <option value="">-- Seleccione Pasajero --</option>
+                                @foreach (var p in pasajeros)
+                                {
+                                    <option value="@p.Id">@p.NombreCompleto (@p.DocumentoFormateado)</option>
+                                }
+                            </select>
+                            <div class="form-text">
+                                ¿No está registrado? <a asp-controller="Pasajeros" asp-action="Create" asp-route-returnUrl="@Context.Request.Path">Registrar nuevo pasajero</a>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-vip btn-lg w-100">Reservar @vuelos.Count Tramos ($@total.ToString("N2") USD)</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

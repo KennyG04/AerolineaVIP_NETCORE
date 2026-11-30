@@ -1,0 +1,25 @@
+@model MoldeMVC_Core.Models.Reserva
+
+@{
+    ViewData["Title"] = $"Eliminar Reserva {Model.CodigoReserva}";
+    bool tieneCompra = ViewBag.TieneCompra == true;
+}
+
+<h2 class="text-danger fw-bold mb-3">Eliminar Reserva @Model.CodigoReserva</h2>
+
+<div class="card vip-card shadow-sm border-danger">
+    <div class="card-body p-4">
+        <p>¿Confirma eliminar la reserva <strong>@Model.CodigoReserva</strong> (Estado: @Model.Estado)?</p>
+        @if (tieneCompra)
+        {
+            <div class="alert alert-warning">
+                Esta reserva tiene una compra/comprobante asociado y no puede eliminarse físicamente. Utilice la acción Cancelar desde Gestionar.
+            </div>
+        }
+        <form asp-action="Delete" method="post" class="d-flex gap-2">
+            <input type="hidden" asp-for="Id" />
+            <button type="submit" class="btn btn-danger" @(tieneCompra ? "disabled" : "")>Confirmar Eliminación</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+        </form>
+    </div>
+</div>

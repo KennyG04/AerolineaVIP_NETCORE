@@ -1,0 +1,158 @@
+@model MoldeMVC_Core.Models.Vuelo
+
+@{
+    ViewData["Title"] = $"Seleccionar Asiento · {Model.CodigoVuelo}";
+    var mapa = ViewBag.MapaEstados as Dictionary<int, string> ?? new Dictionary<int, string>();
+    var asientos = ViewBag.Asientos as List<MoldeMVC_Core.Models.Asiento> ?? new List<MoldeMVC_Core.Models.Asiento>();
+    var pasajeros = ViewBag.Pasajeros as List<MoldeMVC_Core.Models.Pasajero> ?? new List<MoldeMVC_Core.Models.Pasajero>();
+    var usuariosSistema = ViewBag.UsuariosSistema as List<Microsoft.AspNetCore.Identity.IdentityUser>;
+    string titularId = ViewBag.UsuarioTitularId as string ?? string.Empty;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="text-navy fw-bold mb-1">Selección de Vuelo y Asiento · @Model.CodigoVuelo (Pantallas 8 y 10)</h2>
+        <p class="text-muted mb-0">@Model.RutaCompleta · @Model.FechaOperacion.ToString("dddd dd/MM/yyyy") · @Model.HorarioCorto · <strong>$@Model.Ruta.TarifaReferencial.ToString("N2") USD</strong></p>
+    </div>
+    <a asp-controller="VuelosPublico" asp-action="Resultados" class="btn btn-outline-secondary">Volver a Resultados</a>
+</div>
+
+<form asp-action="CrearDesdeVuelo" method="post">
+    <input type="hidden" name="vueloId" value="@Model.Id" />
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card vip-card shadow-sm h-100">
+                <div class="card-header vip-card-header text-white">
+                    1. Seleccione su Asiento (Embraer Phenom 300E · 7 Asientos)
+                </div>
+                <div class="card-body p-4">
+                    <div class="cabin-wrapper mx-auto">
+                        <div class="cabin-cockpit text-center mb-3">
+                            <small class="text-uppercase fw-bold text-muted">Cabina de Mando</small>
+                        </div>
+                        <div class="row g-3">
+                            @foreach (var asiento in asientos)
+                            {
+                                var estado = mapa.TryGetValue(asiento.NumeroAsiento, out var e) ? e : "DISPONIBLE";
+                                bool libre = estado == "DISPONIBLE";
+                                var css = estado == "OCUPADO"
+                                    ? "seat-box seat-occupied"
+                                    : estado == "RESERVADO"
+                                        ? "seat-box seat-reserved"
+                                        : "seat-box seat-available seat-selectable";
+
+                                <div class="col-6">
+                                    <label class="@css d-block p-3 rounded-3 text-center w-100" for="asiento_@asiento.NumeroAsiento">
+                                        @if (libre)
+                                        {
+                                            <input type="radio" class="form-check-input me-1" name="numeroAsiento" id="asiento_@asiento.NumeroAsiento" value="@asiento.NumeroAsiento" required />
+                                        }
+                                        <span class="fw-bold fs-5">@asiento.Codigo</span>
+                                        <div class="small">@estado</div>
+                                        <div class="x-small opacity-75">Asiento #@asiento.NumeroAsiento · Fila @asiento.Fila</div>
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-center gap-3 mt-4 small">
+                        <span><span class="legend-dot bg-success"></span> Disponible</span>
+                        <span><span class="legend-dot seat-reserved"></span> Reservado</span>
+                        <span><span class="legend-dot bg-danger"></span> Ocupado</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card vip-card shadow-sm">
+                <div class="card-header bg-light fw-semibold text-navy">
+                    2. Datos del Pasajero (Pantalla 9 integrada) y Confirmación de Reserva
+                </div>
+                <div class="card-body p-4">
+                    @if (usuariosSistema != null)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Titular de la Reserva (Asistencia Counter/Admin)</label>
+                            <select name="usuarioTitularId" class="form-select">
+                                @foreach (var u in usuariosSistema)
+                                {
+                                    <option value="@u.Id" selected="@(u.Id == titularId)">@u.UserName (@u.Email)</option>
+                                }
+                            </select>
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Seleccionar Pasajero Registrado</label>
+                        <select name="pasajeroId" id="pasajeroIdSelect" class="form-select">
+                            <option value="">-- Registrar un pasajero nuevo abajo --</option>
+                            @foreach (var p in pasajeros)
+                            {
+                                <option value="@p.Id">@p.NombreCompleto · @p.DocumentoFormateado</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div id="nuevoPasajeroBox" class="border rounded-3 p-3 bg-light mb-3">
+                        <h6 class="text-navy fw-semibold mb-3">O ingresar datos de un nuevo pasajero:</h6>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Tipo Doc.</label>
+                                <select name="nuevoTipoDoc" class="form-select form-select-sm">
+                                    <option value="CEDULA">Cédula</option>
+                                    <option value="PASAPORTE">Pasaporte</option>
+                                </select>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label small fw-semibold">Número de Documento</label>
+                                <input name="nuevoNumDoc" class="form-control form-control-sm text-uppercase" placeholder="Ej. 1719998887" />
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Nombres</label>
+                                <input name="nuevosNombres" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Apellidos</label>
+                                <input name="nuevosApellidos" class="form-control form-control-sm" />
+                            </div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Correo (Opcional)</label>
+                                <input name="nuevoCorreo" type="email" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Teléfono (Opcional)</label>
+                                <input name="nuevoTelefono" class="form-control form-control-sm" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning small mb-3">
+                        <strong>Regla importante:</strong> La reserva quedará en estado <strong>PENDIENTE</strong> durante 48 horas y no se considerará pagada ni confirmada hasta completar el pago simulado.
+                    </div>
+
+                    <button type="submit" class="btn btn-vip btn-lg w-100">Confirmar Reserva de Pasaje ($@Model.Ruta.TarifaReferencial.ToString("N2") USD)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            const select = document.getElementById('pasajeroIdSelect');
+            const box = document.getElementById('nuevoPasajeroBox');
+            function toggleBox() {
+                box.style.opacity = select.value ? '0.5' : '1';
+            }
+            select.addEventListener('change', toggleBox);
+            toggleBox();
+        })();
+    </script>
+}

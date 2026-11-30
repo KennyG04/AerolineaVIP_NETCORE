@@ -1,0 +1,78 @@
+@model IEnumerable<MoldeMVC_Core.Models.Reserva>
+
+@{
+    ViewData["Title"] = "Mis Reservas";
+    var totales = ViewBag.TotalesPorReserva as Dictionary<string, decimal> ?? new Dictionary<string, decimal>();
+    var tramos = ViewBag.TramosPorReserva as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var compras = ViewBag.ComprasPorReserva as Dictionary<string, MoldeMVC_Core.Models.Compra> ?? new Dictionary<string, MoldeMVC_Core.Models.Compra>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-navy fw-bold mb-1">Mis Reservas (Pantalla 13)</h2>
+        <p class="text-muted mb-0">Consulte sus reservas activas, complete pagos pendientes, realice check-in o descargue comprobantes.</p>
+    </div>
+    <a asp-controller="VuelosPublico" asp-action="Buscar" class="btn btn-vip">+ Nueva Reserva</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card vip-card shadow-sm">
+        <div class="card-body text-center p-5">
+            <h5 class="text-navy">Aún no tiene reservas registradas</h5>
+            <p class="text-muted">Explore nuestros vuelos ejecutivos en flota Embraer Phenom 300E y reserve su asiento.</p>
+            <a asp-controller="VuelosPublico" asp-action="Buscar" class="btn btn-vip">Buscar Vuelos</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card vip-card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Código</th>
+                            <th>Fecha Creación</th>
+                            <th class="text-center">Tramos</th>
+                            <th>Total USD</th>
+                            <th>Estado</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            var total = totales.TryGetValue(r.Id, out var t) ? t : 0m;
+                            var numTramos = tramos.TryGetValue(r.Id, out var c) ? c : 0;
+                            var compra = compras.TryGetValue(r.Id, out var comp) ? comp : null;
+                            <tr>
+                                <td class="fw-bold text-navy">@r.CodigoReserva</td>
+                                <td>@r.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="text-center"><span class="badge bg-info text-dark">@numTramos</span></td>
+                                <td class="fw-semibold">$@total.ToString("N2")</td>
+                                <td><span class="badge @r.EstadoBadgeClass">@r.Estado</span></td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Gestionar" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">Gestionar</a>
+                                    @if (r.PermitePago)
+                                    {
+                                        <a asp-controller="Compras" asp-action="Pagar" asp-route-reservaId="@r.Id" class="btn btn-sm btn-vip">Pagar</a>
+                                    }
+                                    @if (r.PermiteCheckIn)
+                                    {
+                                        <a asp-controller="CheckIn" asp-action="Realizar" asp-route-reservaId="@r.Id" class="btn btn-sm btn-success">Check-in</a>
+                                    }
+                                    @if (compra != null && compra.Comprobantes.Count > 0)
+                                    {
+                                        <a asp-controller="Compras" asp-action="Comprobante" asp-route-id="@compra.Id" class="btn btn-sm btn-outline-dark">Comprobante</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
