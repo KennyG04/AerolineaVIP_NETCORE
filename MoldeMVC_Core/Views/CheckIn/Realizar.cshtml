@@ -1,0 +1,92 @@
+@model MoldeMVC_Core.Models.Reserva
+
+@{
+    ViewData["Title"] = $"Check-in Reserva {Model.CodigoReserva}";
+    var asignaciones = ViewBag.Asignaciones as List<MoldeMVC_Core.Models.ReservaPasajeroVuelo> ?? new List<MoldeMVC_Core.Models.ReservaPasajeroVuelo>();
+    var vuelos = ViewBag.VuelosDict as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+    var pasajeros = ViewBag.PasajerosDict as Dictionary<string, MoldeMVC_Core.Models.Pasajero> ?? new Dictionary<string, MoldeMVC_Core.Models.Pasajero>();
+    var elegibilidad = ViewBag.Elegibilidad as Dictionary<string, (bool EsElegible, string Motivo)> ?? new Dictionary<string, (bool, string)>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-navy fw-bold mb-1">Check-in · Reserva @Model.CodigoReserva</h2>
+        <p class="text-muted mb-0">Seleccione cada tramo elegible para completar el check-in y obtener el pase de abordar.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver a Check-in</a>
+</div>
+
+<div class="card vip-card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Vuelo / Ruta</th>
+                        <th>Fecha y Hora</th>
+                        <th>Pasajero</th>
+                        <th>Asiento</th>
+                        <th>Estado Check-in</th>
+                        <th class="text-end">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var asig in asignaciones)
+                    {
+                        var v = vuelos.TryGetValue(asig.VueloId, out var fv) ? fv : null;
+                        var p = pasajeros.TryGetValue(asig.PasajeroId, out var fp) ? fp : null;
+                        var eleg = elegibilidad.TryGetValue(asig.Id, out var el) ? el : (false, "No elegible");
+                        <tr>
+                            <td>
+                                <strong class="text-navy">@(v?.CodigoVuelo ?? "-")</strong> · @(v?.RutaCorta ?? asig.VueloId)
+                                <span class="badge @(v?.EstadoBadgeClass ?? "bg-secondary") ms-1">@v?.Estado</span>
+                            </td>
+                            <td class="small">@(v != null ? $"{v.FechaOperacion:dd/MM/yyyy} · {v.HorarioCorto}" : "-")</td>
+                            <td>@(p != null ? $"{p.NombreCompleto} ({p.NumeroDocumento})" : asig.PasajeroId)</td>
+                            <td><span class="badge bg-navy">@asig.CodigoAsiento</span></td>
+                            <td>
+                                @if (asig.CheckInCompletado)
+                                {
+                                    <span class="badge bg-success">COMPLETADO</span>
+                                    <small class="d-block text-muted">@asig.CheckIn?.FechaRegistro.ToString("dd/MM/yyyy HH:mm")</small>
+                                }
+                                else if (asig.CheckIn != null && asig.CheckIn.Estado == "ANULADO")
+                                {
+                                    <span class="badge bg-danger">ANULADO</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">PENDIENTE</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (asig.CheckInCompletado)
+                                {
+                                    <a asp-action="PaseAbordar" asp-route-asignacionId="@asig.Id" class="btn btn-sm btn-vip">Pase de Abordar</a>
+                                    @if (User.IsInRole("Superusuario") || User.IsInRole("Administrador") || User.IsInRole("Counter"))
+                                    {
+                                        <form asp-action="Anular" method="post" class="d-inline ms-1">
+                                            <input type="hidden" name="asignacionId" value="@asig.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Anular</button>
+                                        </form>
+                                    }
+                                }
+                                else if (eleg.EsElegible)
+                                {
+                                    <form asp-action="Confirmar" method="post" class="d-inline">
+                                        <input type="hidden" name="asignacionId" value="@asig.Id" />
+                                        <button type="submit" class="btn btn-sm btn-success">Realizar Check-in</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">@eleg.Motivo</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

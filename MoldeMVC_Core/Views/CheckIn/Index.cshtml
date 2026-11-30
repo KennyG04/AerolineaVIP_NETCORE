@@ -1,0 +1,69 @@
+@model IEnumerable<MoldeMVC_Core.Models.Reserva>
+
+@{
+    ViewData["Title"] = "Check-in en Línea y Mostrador";
+    var completados = ViewBag.CompletadosPorReserva as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var totales = ViewBag.TotalTramosPorReserva as Dictionary<string, int> ?? new Dictionary<string, int>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-navy fw-bold mb-1">Check-in de Pasajeros (Pantalla 15)</h2>
+        <p class="text-muted mb-0">Disponible exclusivamente para reservas <strong>CONFIRMADAS</strong> con pago aprobado y vuelos activos.</p>
+    </div>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input name="codigoReserva" value="@ViewBag.CodigoReserva" class="form-control" placeholder="Buscar por código de reserva (ej. RV00000006)..." />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-vip">Buscar</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Ver Todas</a>
+    </div>
+</form>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        No se encontraron reservas CONFIRMADAS disponibles para check-in. Recuerde que una reserva pendiente debe ser pagada antes de realizar check-in.
+    </div>
+}
+else
+{
+    <div class="card vip-card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Código Reserva</th>
+                            <th>Fecha Emisión</th>
+                            <th>Estado</th>
+                            <th class="text-center">Progreso Check-in</th>
+                            <th class="text-end">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            var done = completados.TryGetValue(r.Id, out var c) ? c : 0;
+                            var tot = totales.TryGetValue(r.Id, out var t) ? t : 0;
+                            <tr>
+                                <td class="fw-bold text-navy">@r.CodigoReserva</td>
+                                <td>@r.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td><span class="badge @r.EstadoBadgeClass">@r.Estado</span></td>
+                                <td class="text-center">
+                                    <span class="badge @(done == tot && tot > 0 ? "bg-success" : "bg-info text-dark")">@done / @tot tramo(s)</span>
+                                </td>
+                                <td class="text-end">
+                                    <a asp-action="Realizar" asp-route-reservaId="@r.Id" class="btn btn-sm btn-vip">Gestionar Check-in</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
