@@ -1,6 +1,21 @@
 ﻿@{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Política de Privacidad y Aviso Académico";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="card vip-card shadow-sm">
+    <div class="card-header vip-card-header text-white">
+        <h3 class="mb-0">@ViewData["Title"]</h3>
+    </div>
+    <div class="card-body p-4">
+        <p>
+            <strong>Aerolínea VIP</strong> es una aplicación web académica desarrollada en <strong>ASP.NET Core 9.0 MVC</strong> con arquitectura de persistencia políglota:
+        </p>
+        <ul>
+            <li><strong>SQL Server (<code>AerolineaCore_Identity</code>):</strong> Almacena exclusivamente la identidad, credenciales cifradas y roles mediante ASP.NET Core Identity.</li>
+            <li><strong>MongoDB (<code>AerolineaVIP_MongoBD</code>):</strong> Almacena las colecciones operacionales de vuelos, flota, pasajeros, reservas, compras, pagos simulados y comprobantes.</li>
+        </ul>
+        <p class="text-muted small mb-0">
+            Todas las operaciones de pago y emisión de comprobantes son estrictamente simuladas con fines académicos y no poseen validez tributaria ni financiera real.
+        </p>
+    </div>
+</div>

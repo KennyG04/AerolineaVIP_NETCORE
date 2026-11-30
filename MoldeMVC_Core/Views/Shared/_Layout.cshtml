@@ -1,41 +1,94 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - MoldeMVC_Core</title>
+    <title>@ViewData["Title"] - Aerolínea VIP</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/MoldeMVC_Core.styles.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">MoldeMVC_Core</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+<body class="vip-body d-flex flex-column min-vh-100">
+    <header class="d-print-none">
+        <nav class="navbar navbar-expand-lg navbar-dark vip-navbar shadow-sm mb-4">
+            <div class="container">
+                <a class="navbar-brand fw-bold d-flex align-items-center" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="vip-brand-mark me-2">✈</span>
+                    <span>AEROLÍNEA <span class="text-gold">VIP</span></span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#vipNav"
+                        aria-controls="vipNav" aria-expanded="false" aria-label="Menú de navegación">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                <div class="collapse navbar-collapse" id="vipNav">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        <!-- 1. ÁREA PÚBLICA -->
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Inicio</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="VuelosPublico" asp-action="Buscar">Buscar Vuelos</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="VuelosPublico" asp-action="Resultados">Horarios</a>
+                        </li>
+
+                        <!-- 2. ÁREA CLIENTE (Usuario autenticado) -->
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Inicio</a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Paciente" asp-action="Index">Pacientes</a>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Mi Viaje
+                                </a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Reservas" asp-action="MisReservas">Mis Reservas</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="CheckIn" asp-action="Index">Check-in en Línea</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Compras" asp-action="MisCompras">Mis Comprobantes</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Pasajeros" asp-action="Create">Registrar Pasajero</a></li>
+                                </ul>
                             </li>
                         }
-                        else
+
+                        <!-- 3. ÁREA COUNTER (Counter, Administrador, Superusuario) -->
+                        @if (User.IsInRole("Counter") || User.IsInRole("Administrador") || User.IsInRole("Superusuario"))
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login">
-                                    No autorizado. Iniciar Sesión
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-gold" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Counter
                                 </a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Counter" asp-action="Index">Mostrador Operativo</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Counter" asp-action="Manifiesto">Manifiesto de Vuelos</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Reservas" asp-action="Index">Gestión de Reservas</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Pasajeros" asp-action="Index">Pasajeros</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="CheckIn" asp-action="Index">Check-in Mostrador</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Compras" asp-action="Index">Compras y Pagos</a></li>
+                                </ul>
+                            </li>
+                        }
+
+                        <!-- 4. ÁREA ADMINISTRATIVA (Administrador, Superusuario) -->
+                        @if (User.IsInRole("Administrador") || User.IsInRole("Superusuario"))
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-gold fw-semibold" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Administración
+                                </a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item fw-semibold" asp-area="" asp-controller="Dashboard" asp-action="Index">Dashboard MOD-12</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Reportes" asp-action="Index">Reportes y Ocupación</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Aeropuertos" asp-action="Index">Aeropuertos</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Rutas" asp-action="Index">Rutas y Frecuencias</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Aeronaves" asp-action="Index">Flota de Aeronaves</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Vuelos" asp-action="Index">Vuelos</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Itinerarios" asp-action="Index">Itinerarios y Tramos</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Roles" asp-action="Index">Gestión de Roles (MOD-11)</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Roles" asp-action="Usuarios">Usuarios y Asignación</a></li>
+                                </ul>
                             </li>
                         }
                     </ul>
@@ -44,17 +97,39 @@
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+
+    <div class="container flex-grow-1 pb-4">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show shadow-sm d-print-none" role="alert">
+                @TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm d-print-none" role="alert">
+                @TempData["Error"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        }
+
+        <main role="main">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - MoldeMVC_Core - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="vip-footer mt-auto py-3 d-print-none">
+        <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center small">
+            <div>
+                &copy; 2026 <strong>Aerolínea VIP</strong> · Flota Embraer Phenom 300E (7 asientos) · ASP.NET Core 9.0 MVC
+            </div>
+            <div>
+                <a asp-area="" asp-controller="Home" asp-action="Privacy" class="text-gold text-decoration-none">Privacidad y Aviso Académico</a>
+            </div>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

@@ -1,8 +1,187 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model IEnumerable<MoldeMVC_Core.Models.Vuelo>
+
+@{
+    ViewData["Title"] = "Inicio";
+    var aeropuertos = ViewBag.Aeropuertos as List<MoldeMVC_Core.Models.Aeropuerto> ?? new List<MoldeMVC_Core.Models.Aeropuerto>();
+    var rutas = ViewBag.Rutas as List<MoldeMVC_Core.Models.Ruta> ?? new List<MoldeMVC_Core.Models.Ruta>();
+    var aeronaves = ViewBag.Aeronaves as List<MoldeMVC_Core.Models.Aeronave> ?? new List<MoldeMVC_Core.Models.Aeronave>();
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+@if (ViewBag.MongoAviso != null)
+{
+    <div class="alert alert-warning">@ViewBag.MongoAviso</div>
+}
+
+<!-- Hero Ejecutivo Aerolínea VIP -->
+<section class="vip-hero rounded-4 p-4 p-lg-5 text-white mb-5 shadow">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="badge bg-gold text-navy fw-bold px-3 py-2 mb-3">AVIACIÓN EJECUTIVA ECUADOR · EMBRAER PHENOM 300E</span>
+            <h1 class="display-5 fw-bold mb-3">Vuele con exclusividad y puntualidad en <span class="text-gold">Aerolínea VIP</span></h1>
+            <p class="lead text-white-50 mb-4">
+                Conectamos Quito con Guayaquil, Manta y Galápagos en nuestra flota privada de 3 jets Embraer Phenom 300E con cabina ejecutiva limitada a 7 asientos por vuelo.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-controller="VuelosPublico" asp-action="Buscar" class="btn btn-gold btn-lg fw-semibold">Buscar Vuelos</a>
+                <a asp-controller="VuelosPublico" asp-action="Resultados" class="btn btn-outline-light btn-lg">Ver Horarios</a>
+                @if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-outline-warning btn-lg">Iniciar Sesión</a>
+                }
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card vip-card text-dark shadow-lg">
+                <div class="card-header vip-card-header text-white fw-semibold">
+                    Buscador Rápido de Vuelos
+                </div>
+                <div class="card-body p-4">
+                    <form asp-controller="VuelosPublico" asp-action="Resultados" method="get">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-navy">Origen</label>
+                            <select name="origenIATA" class="form-select">
+                                <option value="">Todos los orígenes</option>
+                                @foreach (var a in aeropuertos)
+                                {
+                                    <option value="@a.CodigoIATA">@a.CodigoIATA - @a.Localidad</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-navy">Destino</label>
+                            <select name="destinoIATA" class="form-select">
+                                <option value="">Todos los destinos</option>
+                                @foreach (var a in aeropuertos)
+                                {
+                                    <option value="@a.CodigoIATA">@a.CodigoIATA - @a.Localidad</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-7">
+                                <label class="form-label small fw-semibold text-navy">Fecha (Opcional)</label>
+                                <input type="date" name="fecha" class="form-control" />
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label small fw-semibold text-navy">Asientos (1-7)</label>
+                                <input type="number" name="pasajeros" min="1" max="7" value="1" class="form-control" />
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-vip w-100 btn-lg">Consultar Disponibilidad</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Rutas y Días de Operación -->
+<section class="mb-5">
+    <div class="d-flex justify-content-between align-items-end mb-3">
+        <div>
+            <span class="text-gold fw-bold small text-uppercase">Red de Destinos</span>
+            <h2 class="text-navy fw-bold mb-0">Nuestras Rutas y Frecuencias Semanales</h2>
+        </div>
+        <a asp-controller="VuelosPublico" asp-action="Buscar" class="btn btn-sm btn-outline-primary">Ver cronograma completo →</a>
+    </div>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="card vip-card shadow-sm h-100 border-top border-4 border-navy">
+                <div class="card-body p-4">
+                    <span class="badge bg-navy mb-2">UIO ↔ GYE</span>
+                    <h5 class="fw-bold text-navy">Quito – Guayaquil</h5>
+                    <p class="small text-muted mb-2">Operación ejecutiva los <strong>Martes, Jueves y Sábados</strong> (y conexión dominical hacia Galápagos).</p>
+                    <div class="fw-bold text-navy">Desde $450.00 USD / tramo</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card vip-card shadow-sm h-100 border-top border-4 border-navy">
+                <div class="card-body p-4">
+                    <span class="badge bg-navy mb-2">UIO ↔ MEC</span>
+                    <h5 class="fw-bold text-navy">Quito – Manta</h5>
+                    <p class="small text-muted mb-2">Conexión directa con la costa manabita los <strong>Lunes, Miércoles y Viernes</strong>.</p>
+                    <div class="fw-bold text-navy">Desde $450.00 USD / tramo</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card vip-card shadow-sm h-100 border-top border-4 border-gold">
+                <div class="card-body p-4">
+                    <span class="badge bg-gold text-navy mb-2">UIO → GYE → GPS → GYE → UIO</span>
+                    <h5 class="fw-bold text-navy">Quito – Galápagos (4 Tramos)</h5>
+                    <p class="small text-muted mb-2">Itinerario dominical exclusivo de <strong>4 tramos los Domingos</strong> con escala en Guayaquil.</p>
+                    <div class="fw-bold text-navy">Tramo insular $650.00 USD</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Próximos Vuelos Disponibles -->
+@if (Model.Any())
+{
+    <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-end mb-3">
+            <div>
+                <span class="text-gold fw-bold small text-uppercase">Salidas Programadas</span>
+                <h2 class="text-navy fw-bold mb-0">Próximos Vuelos Disponibles</h2>
+            </div>
+            <a asp-controller="VuelosPublico" asp-action="Resultados" class="btn btn-sm btn-outline-primary">Ver todos →</a>
+        </div>
+        <div class="row g-3">
+            @foreach (var v in Model)
+            {
+                <div class="col-md-4">
+                    <div class="card vip-card shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="badge bg-navy">@v.CodigoVuelo</span>
+                                <span class="fw-bold text-navy">$@v.Ruta.TarifaReferencial.ToString("N2")</span>
+                            </div>
+                            <h6 class="fw-bold text-navy mb-1">@v.RutaCompleta</h6>
+                            <p class="small text-muted mb-3">
+                                @v.FechaOperacion.ToString("dddd dd/MM/yyyy") · @v.HorarioCorto<br />
+                                Aeronave: @(v.Aeronave?.Matricula ?? "Phenom 300E")
+                            </p>
+                            <a asp-controller="VuelosPublico" asp-action="Disponibilidad" asp-route-id="@v.Id" class="btn btn-sm btn-vip w-100">
+                                Ver Disponibilidad (7 Asientos)
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<!-- Flota Embraer Phenom 300E -->
+<section class="mb-4">
+    <div class="card vip-card shadow-sm">
+        <div class="card-body p-4">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-6">
+                    <span class="text-gold fw-bold small text-uppercase">Nuestra Flota</span>
+                    <h3 class="text-navy fw-bold mb-2">3 Aeronaves Embraer Phenom 300E</h3>
+                    <p class="text-muted mb-0">
+                        Cabina silenciosa y ergonómica configurada estrictamente con <strong>7 asientos ejecutivos</strong> (<code>1D, 2D, 2I, 3D, 3I, 4D, 4I</code>) para garantizar confort, privacidad y embarque ágil.
+                    </p>
+                </div>
+                <div class="col-lg-6">
+                    <div class="row g-2">
+                        @foreach (var av in aeronaves)
+                        {
+                            <div class="col-4">
+                                <div class="border rounded-3 p-3 text-center bg-light">
+                                    <div class="fw-bold fs-5 text-navy">@av.Matricula</div>
+                                    <div class="small text-muted">@av.Modelo.Nombre</div>
+                                    <span class="badge @av.EstadoBadgeClass mt-1">@av.Estado</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

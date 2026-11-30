@@ -1,31 +1,202 @@
+/* ============================================================================
+   AEROLÍNEA VIP · Paleta Ejecutiva (Azul Oscuro, Blanco, Gris Sobrio y Dorado)
+   ============================================================================ */
+:root {
+  --vip-navy: #0b1d3a;
+  --vip-navy-light: #16325c;
+  --vip-gold: #c8a24a;
+  --vip-gold-dark: #a68332;
+  --vip-bg: #f4f6f9;
+  --vip-purple: #6f42c1;
+}
+
 html {
   font-size: 14px;
 }
 
 @media (min-width: 768px) {
   html {
-    font-size: 16px;
+    font-size: 15px;
   }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+body.vip-body {
+  background-color: var(--vip-bg);
+  color: #1f2937;
 }
 
-html {
-  position: relative;
-  min-height: 100%;
+/* Navbar y Footer */
+.vip-navbar {
+  background: linear-gradient(90deg, var(--vip-navy) 0%, var(--vip-navy-light) 100%);
+  border-bottom: 3px solid var(--vip-gold);
 }
 
-body {
-  margin-bottom: 60px;
+.vip-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-color: var(--vip-gold);
+  color: var(--vip-navy);
+  font-size: 1rem;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+.vip-footer {
+  background-color: var(--vip-navy);
+  color: rgba(255, 255, 255, 0.78);
+  border-top: 2px solid var(--vip-gold);
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+/* Utilidades de color */
+.text-navy {
+  color: var(--vip-navy) !important;
+}
+
+.text-gold {
+  color: var(--vip-gold) !important;
+}
+
+.bg-navy {
+  background-color: var(--vip-navy) !important;
+  color: #fff;
+}
+
+.bg-gold {
+  background-color: var(--vip-gold) !important;
+}
+
+.border-navy {
+  border-color: var(--vip-navy) !important;
+}
+
+.border-gold {
+  border-color: var(--vip-gold) !important;
+}
+
+/* Botones corporativos */
+.btn-vip {
+  background-color: var(--vip-navy);
+  border-color: var(--vip-navy);
+  color: #fff;
+  font-weight: 500;
+}
+
+.btn-vip:hover,
+.btn-vip:focus {
+  background-color: var(--vip-navy-light);
+  border-color: var(--vip-gold);
+  color: #fff;
+}
+
+.btn-gold {
+  background-color: var(--vip-gold);
+  border-color: var(--vip-gold);
+  color: var(--vip-navy);
+}
+
+.btn-gold:hover,
+.btn-gold:focus {
+  background-color: var(--vip-gold-dark);
+  border-color: var(--vip-gold-dark);
+  color: #fff;
+}
+
+/* Tarjetas y Hero */
+.vip-hero,
+.vip-banner {
+  background: linear-gradient(135deg, var(--vip-navy) 0%, #1b3a6b 65%, #244b86 100%);
+  border-bottom: 4px solid var(--vip-gold);
+}
+
+.vip-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.vip-card-header {
+  background: linear-gradient(90deg, var(--vip-navy) 0%, var(--vip-navy-light) 100%);
+  border-bottom: 2px solid var(--vip-gold);
+}
+
+.kpi-card {
+  border-left: 4px solid var(--vip-gold);
+}
+
+/* Mapa de Cabina Embraer Phenom 300E (7 Asientos) */
+.cabin-wrapper {
+  max-width: 380px;
+  border: 2px solid #cbd5e1;
+  border-radius: 48px 48px 20px 20px;
+  padding: 1.5rem 1.25rem;
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+}
+
+.cabin-cockpit {
+  border-bottom: 2px dashed #cbd5e1;
+  padding-bottom: 0.75rem;
+}
+
+.seat-box {
+  border: 2px solid transparent;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.seat-available {
+  background-color: #e8f7ee;
+  border-color: #198754;
+  color: #0f5132;
+}
+
+.seat-selectable {
+  cursor: pointer;
+}
+
+.seat-selectable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(11, 29, 58, 0.15);
+  border-color: var(--vip-gold);
+}
+
+.seat-reserved {
+  background-color: var(--vip-purple) !important;
+  border-color: #59359a;
+  color: #ffffff;
+}
+
+.seat-occupied {
+  background-color: #dc3545;
+  border-color: #b02a37;
+  color: #ffffff;
+  opacity: 0.92;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+.x-small {
+  font-size: 0.75rem;
+}
+
+.btn:focus, .btn:active:focus, .form-control:focus, .form-select:focus {
+  box-shadow: 0 0 0 0.15rem rgba(200, 162, 74, 0.35);
+  border-color: var(--vip-gold);
+}
+
+@media print {
+  body.vip-body {
+    background-color: #fff;
+  }
+  .vip-card {
+    box-shadow: none !important;
+  }
 }
