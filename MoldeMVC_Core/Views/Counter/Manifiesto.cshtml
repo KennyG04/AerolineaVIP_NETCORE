@@ -1,0 +1,101 @@
+@model IEnumerable<MoldeMVC_Core.Models.ReservaPasajeroVuelo>
+
+@{
+    ViewData["Title"] = "Manifiesto de Pasajeros por Vuelo";
+    var vuelos = ViewBag.Vuelos as List<MoldeMVC_Core.Models.Vuelo> ?? new List<MoldeMVC_Core.Models.Vuelo>();
+    var vuelo = ViewBag.VueloSeleccionado as MoldeMVC_Core.Models.Vuelo;
+    var pasajeros = ViewBag.PasajerosDict as Dictionary<string, MoldeMVC_Core.Models.Pasajero> ?? new Dictionary<string, MoldeMVC_Core.Models.Pasajero>();
+    var reservas = ViewBag.ReservasDict as Dictionary<string, MoldeMVC_Core.Models.Reserva> ?? new Dictionary<string, MoldeMVC_Core.Models.Reserva>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 d-print-none">
+    <div>
+        <h2 class="text-navy fw-bold mb-1">Manifiesto de Vuelo (Counter)</h2>
+        <p class="text-muted mb-0">Lista oficial de pasajeros, asientos (máx. 7) y verificación de embarque.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button onclick="window.print()" class="btn btn-outline-dark">Imprimir Manifiesto</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Volver a Counter</a>
+    </div>
+</div>
+
+<form method="get" class="row g-2 mb-4 d-print-none">
+    <div class="col-md-8">
+        <select name="vueloId" class="form-select" onchange="this.form.submit()">
+            @foreach (var v in vuelos)
+            {
+                <option value="@v.Id" selected="@(vuelo != null && v.Id == vuelo.Id)">
+                    @v.FechaOperacion.ToString("dd/MM/yyyy") | @v.CodigoVuelo · @v.RutaCorta | @v.HorarioCorto (@v.Estado) - @(v.Aeronave?.Matricula ?? "Sin avión")
+                </option>
+            }
+        </select>
+    </div>
+    <div class="col-md-4">
+        <button type="submit" class="btn btn-vip">Cargar Manifiesto</button>
+    </div>
+</form>
+
+@if (vuelo != null)
+{
+    <div class="card vip-card shadow-sm">
+        <div class="card-header vip-card-header text-white d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="mb-0">@vuelo.CodigoVuelo · @vuelo.RutaCompleta</h5>
+                <small class="text-gold">@vuelo.FechaOperacion.ToString("dddd dd/MM/yyyy") · @vuelo.HorarioCorto · Aeronave: @(vuelo.Aeronave?.Matricula ?? "Por asignar")</small>
+            </div>
+            <span class="badge bg-gold text-navy fs-6">Ocupación: @Model.Count() / 7</span>
+        </div>
+        <div class="card-body p-0">
+            @if (!Model.Any())
+            {
+                <p class="p-4 text-muted mb-0">No existen pasajeros asignados para este vuelo.</p>
+            }
+            else
+            {
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Asiento</th>
+                            <th>Pasajero</th>
+                            <th>Documento</th>
+                            <th>Reserva</th>
+                            <th>Estado Pago</th>
+                            <th>Check-in</th>
+                            <th class="text-end d-print-none">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var asig in Model)
+                        {
+                            var pax = pasajeros.TryGetValue(asig.PasajeroId, out var p) ? p : null;
+                            var res = reservas.TryGetValue(asig.ReservaId, out var r) ? r : null;
+                            <tr>
+                                <td><span class="badge bg-navy fs-6">@asig.CodigoAsiento</span></td>
+                                <td class="fw-semibold">@(pax?.NombreCompleto ?? asig.PasajeroId)</td>
+                                <td>@(pax?.DocumentoFormateado ?? "-")</td>
+                                <td><code>@(res?.CodigoReserva ?? "-")</code></td>
+                                <td><span class="badge @(asig.Estado == "CONFIRMADA" ? "bg-success" : "bg-warning text-dark")">@asig.Estado</span></td>
+                                <td>
+                                    @if (asig.CheckInCompletado)
+                                    {
+                                        <span class="badge bg-success">EMBARCADO / LISTO</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Pendiente</span>
+                                    }
+                                </td>
+                                <td class="text-end d-print-none">
+                                    @if (res != null)
+                                    {
+                                        <a asp-controller="CheckIn" asp-action="Realizar" asp-route-reservaId="@res.Id" class="btn btn-sm btn-outline-primary">Check-in</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+}

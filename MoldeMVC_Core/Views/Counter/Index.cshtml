@@ -1,0 +1,148 @@
+@model IEnumerable<MoldeMVC_Core.Models.Reserva>
+
+@{
+    ViewData["Title"] = "Panel Operativo de Counter";
+    var vuelosActivos = ViewBag.VuelosActivos as List<MoldeMVC_Core.Models.Vuelo> ?? new List<MoldeMVC_Core.Models.Vuelo>();
+    var ocupacion = ViewBag.OcupacionPorVuelo as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var pasajerosEncontrados = ViewBag.PasajerosEncontrados as List<MoldeMVC_Core.Models.Pasajero> ?? new List<MoldeMVC_Core.Models.Pasajero>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-navy fw-bold mb-1">Mostrador y Asistencia Counter (Pantalla 20)</h2>
+        <p class="text-muted mb-0">Atención directa a pasajeros: reservas asistidas, cobro simulado, check-in y manifiestos de vuelo.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Reservas" asp-action="Create" class="btn btn-vip">+ Reserva Asistida</a>
+        <a asp-controller="Pasajeros" asp-action="Create" class="btn btn-outline-primary">+ Nuevo Pasajero</a>
+        <a asp-action="Manifiesto" class="btn btn-outline-dark">Manifiesto de Vuelos</a>
+    </div>
+</div>
+
+<div class="card vip-card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-8">
+                <input name="busqueda" value="@ViewBag.Busqueda" class="form-control" placeholder="Buscar por código de reserva (RV...), cédula/pasaporte o nombre del pasajero..." />
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-vip">Buscar en Mostrador</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Limpiar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (pasajerosEncontrados.Count > 0)
+{
+    <div class="card vip-card shadow-sm mb-4">
+        <div class="card-header bg-light fw-semibold text-navy">Pasajeros Coincidentes (@pasajerosEncontrados.Count)</div>
+        <div class="card-body p-0">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Documento</th>
+                        <th>Pasajero</th>
+                        <th>Contacto</th>
+                        <th class="text-end">Perfil</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in pasajerosEncontrados)
+                    {
+                        <tr>
+                            <td>@p.DocumentoFormateado</td>
+                            <td class="fw-semibold">@p.NombreCompleto</td>
+                            <td class="small">@(p.Correo ?? "-") / @(p.Telefono ?? "-")</td>
+                            <td class="text-end">
+                                <a asp-controller="Pasajeros" asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-info">Ver Historial</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card vip-card shadow-sm">
+            <div class="card-header vip-card-header text-white">Reservas Activas / Resultados de Búsqueda</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Código</th>
+                                <th>Fecha</th>
+                                <th>Estado</th>
+                                <th class="text-end">Asistencia Counter</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model)
+                            {
+                                <tr>
+                                    <td class="fw-bold text-navy">@r.CodigoReserva</td>
+                                    <td class="small">@r.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td><span class="badge @r.EstadoBadgeClass">@r.Estado</span></td>
+                                    <td class="text-end text-nowrap">
+                                        <a asp-controller="Reservas" asp-action="Gestionar" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">Gestionar</a>
+                                        @if (r.PermitePago)
+                                        {
+                                            <a asp-controller="Compras" asp-action="Pagar" asp-route-reservaId="@r.Id" class="btn btn-sm btn-vip">Cobrar</a>
+                                        }
+                                        @if (r.PermiteCheckIn)
+                                        {
+                                            <a asp-controller="CheckIn" asp-action="Realizar" asp-route-reservaId="@r.Id" class="btn btn-sm btn-success">Check-in</a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card vip-card shadow-sm">
+            <div class="card-header bg-light fw-semibold text-navy">Próximos Vuelos Operativos (Cupo / 7)</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Vuelo</th>
+                                <th>Fecha / Hora</th>
+                                <th class="text-center">Cupo</th>
+                                <th class="text-end">Manifiesto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var v in vuelosActivos.Take(12))
+                            {
+                                var ocu = ocupacion.TryGetValue(v.Id, out var c) ? c : 0;
+                                <tr>
+                                    <td>
+                                        <strong class="text-navy">@v.CodigoVuelo</strong>
+                                        <small class="d-block text-muted">@v.RutaCorta</small>
+                                    </td>
+                                    <td class="small">@v.FechaOperacion.ToString("dd/MM/yyyy")<br />@v.HorarioCorto</td>
+                                    <td class="text-center">
+                                        <span class="badge @(ocu >= 7 ? "bg-danger" : "bg-info text-dark")">@ocu / 7</span>
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-action="Manifiesto" asp-route-vueloId="@v.Id" class="btn btn-sm btn-outline-dark">Abrir</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
