@@ -1,0 +1,34 @@
+@model Microsoft.AspNetCore.Identity.IdentityRole
+
+@{
+    ViewData["Title"] = "Eliminar Rol";
+    var usuarios = ViewBag.UsuariosEnRol as IList<Microsoft.AspNetCore.Identity.IdentityUser> ?? new List<Microsoft.AspNetCore.Identity.IdentityUser>();
+    bool esSistema = ViewBag.EsRolSistema == true;
+}
+
+<h2 class="text-danger fw-bold mb-3">Eliminar Rol</h2>
+
+<div class="card vip-card shadow-sm border-danger">
+    <div class="card-body p-4">
+        <p>¿Confirma que desea eliminar el rol <strong>@Model.Name</strong>?</p>
+
+        @if (esSistema)
+        {
+            <div class="alert alert-warning">
+                Este es un rol obligatorio del sistema (<code>Superusuario</code>, <code>Administrador</code>, <code>Counter</code> o <code>Pasajero</code>) y no puede eliminarse.
+            </div>
+        }
+        else if (usuarios.Count > 0)
+        {
+            <div class="alert alert-danger">
+                No se puede eliminar este rol porque posee <strong>@usuarios.Count usuario(s) activo(s)</strong>. Revoque sus asignaciones primero.
+            </div>
+        }
+
+        <form asp-action="Delete" method="post" class="d-flex gap-2">
+            <input type="hidden" asp-for="Id" />
+            <button type="submit" class="btn btn-danger" @(esSistema || usuarios.Count > 0 ? "disabled" : "")>Confirmar Eliminación</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+        </form>
+    </div>
+</div>

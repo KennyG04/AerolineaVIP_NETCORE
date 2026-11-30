@@ -1,0 +1,45 @@
+@model Microsoft.AspNetCore.Identity.IdentityUser
+
+@{
+    ViewData["Title"] = "Crear Usuario Interno";
+    var roles = ViewBag.RolesDisponibles as List<Microsoft.AspNetCore.Identity.IdentityRole> ?? new List<Microsoft.AspNetCore.Identity.IdentityRole>();
+}
+
+<h2 class="text-navy fw-bold mb-3">Crear Usuario y Asignar Rol</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card vip-card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="CrearUsuario" method="post">
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Nombre de Usuario</label>
+                        <input name="userName" value="@Model.UserName" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Correo Electrónico</label>
+                        <input name="email" type="email" value="@Model.Email" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Contraseña</label>
+                        <input name="password" type="password" class="form-control" minlength="3" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Rol Inicial</label>
+                        <select name="rolAsignado" class="form-select" required>
+                            @foreach (var rol in roles)
+                            {
+                                <option value="@rol.Name">@rol.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-vip">Crear Usuario</button>
+                        <a asp-action="Usuarios" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

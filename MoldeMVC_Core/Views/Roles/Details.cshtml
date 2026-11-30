@@ -1,0 +1,60 @@
+@model Microsoft.AspNetCore.Identity.IdentityRole
+
+@{
+    ViewData["Title"] = "Detalle del Rol";
+    var usuarios = ViewBag.UsuariosEnRol as IList<Microsoft.AspNetCore.Identity.IdentityUser> ?? new List<Microsoft.AspNetCore.Identity.IdentityUser>();
+}
+
+<h2 class="text-navy fw-bold mb-3">Detalle del Rol: @Model.Name</h2>
+
+<div class="card vip-card shadow-sm mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">ID de Rol</dt>
+            <dd class="col-sm-9"><code>@Model.Id</code></dd>
+            <dt class="col-sm-3">Nombre</dt>
+            <dd class="col-sm-9 fw-semibold">@Model.Name</dd>
+            <dt class="col-sm-3">Usuarios Asignados</dt>
+            <dd class="col-sm-9">@usuarios.Count</dd>
+        </dl>
+    </div>
+</div>
+
+<h5 class="text-navy fw-semibold mb-2">Usuarios con este rol</h5>
+<div class="card vip-card shadow-sm mb-3">
+    <div class="card-body p-0">
+        @if (usuarios.Count == 0)
+        {
+            <p class="p-3 text-muted mb-0">No hay usuarios asignados actualmente a este rol.</p>
+        }
+        else
+        {
+            <table class="table table-sm mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Usuario</th>
+                        <th>Correo Electrónico</th>
+                        <th class="text-end">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in usuarios)
+                    {
+                        <tr>
+                            <td>@u.UserName</td>
+                            <td>@u.Email</td>
+                            <td class="text-end">
+                                <a asp-action="AsignarRoles" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary">Modificar Roles</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+<div class="d-flex gap-2">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Editar</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver a Roles</a>
+</div>

@@ -1,0 +1,37 @@
+@model Microsoft.AspNetCore.Identity.IdentityUser
+
+@{
+    ViewData["Title"] = "Asignar Roles";
+    var todosLosRoles = ViewBag.TodosLosRoles as List<Microsoft.AspNetCore.Identity.IdentityRole> ?? new List<Microsoft.AspNetCore.Identity.IdentityRole>();
+    var rolesUsuario = ViewBag.RolesUsuario as List<string> ?? new List<string>();
+}
+
+<h2 class="text-navy fw-bold mb-3">Asignar o Revocar Roles</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card vip-card shadow-sm">
+            <div class="card-header vip-card-header text-white">
+                Usuario: <strong>@Model.UserName</strong> (@Model.Email)
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="AsignarRoles" asp-route-id="@Model.Id" method="post">
+                    <p class="text-muted small">Seleccione los roles que tendrá asignados este usuario:</p>
+                    @foreach (var role in todosLosRoles)
+                    {
+                        bool seleccionado = rolesUsuario.Contains(role.Name ?? string.Empty);
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="rolesSeleccionados" value="@role.Name" id="rol_@role.Id" @(seleccionado ? "checked" : "") />
+                            <label class="form-check-label fw-semibold" for="rol_@role.Id">@role.Name</label>
+                        </div>
+                    }
+                    <hr />
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-vip">Guardar Asignación</button>
+                        <a asp-action="Usuarios" class="btn btn-outline-secondary">Volver</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
