@@ -50,6 +50,7 @@ public class ReservaMetadata
     public string Estado { get; set; } = "PENDIENTE";
 }
 
+[ModelMetadataType(typeof(ReservaPasajeroVueloMetadata))]
 public partial class ReservaPasajeroVuelo
 {
     [BsonIgnore]
@@ -70,4 +71,24 @@ public partial class ReservaPasajeroVuelo
 
     [BsonIgnore]
     public bool CheckInCompletado => CheckIn != null && CheckIn.Estado == "COMPLETADO";
+}
+
+public class ReservaPasajeroVueloMetadata
+{
+    [Required(ErrorMessage = "La reserva asociada es obligatoria.")]
+    public string ReservaId { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "El pasajero es obligatorio.")]
+    public string PasajeroId { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "El vuelo es obligatorio.")]
+    public string VueloId { get; set; } = string.Empty;
+
+    [Range(1, 7, ErrorMessage = "El número de asiento debe estar entre 1 y 7 (capacidad Phenom 300E).")]
+    [Display(Name = "Número de Asiento")]
+    public int NumeroAsiento { get; set; }
+
+    [Range(0.01, 100000, ErrorMessage = "El importe del tramo debe ser mayor a 0.")]
+    [Display(Name = "Importe del Tramo")]
+    public decimal ImporteTramo { get; set; }
 }

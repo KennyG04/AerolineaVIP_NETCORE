@@ -2,22 +2,26 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MoldeMVC_Core.Data;
 using MoldeMVC_Core.Models;
+using MoldeMVC_Core.Services;
 using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace MoldeMVC_Core.Controllers;
 
 /// <summary>
-/// Pantalla 18 (Itinerarios y Tramos): Gestión de itinerarios comerciales de 2 tramos y 4 tramos (Galápagos Domingo).
+/// Pantalla 18 (Itinerarios y Tramos): Gestión de itinerarios comerciales de 2 tramos y 4 tramos (Galápagos Domingo)
+/// con validación estricta de continuidad geográfica y cronológica entre tramos.
 /// </summary>
 [Authorize(Policy = "GestionAdministrativa")]
 public class ItinerariosController : Controller
 {
     private readonly MongoDbContext _mongo;
+    private readonly ReglasNegocioService _reglas;
 
-    public ItinerariosController(MongoDbContext mongo)
+    public ItinerariosController(MongoDbContext mongo, ReglasNegocioService reglas)
     {
         _mongo = mongo;
+        _reglas = reglas;
     }
 
     // GET: Itinerarios
@@ -85,17 +89,34 @@ public class ItinerariosController : Controller
             ModelState.AddModelError("Referencia", $"Ya existe un itinerario con referencia '{itinerario.Referencia}'.");
         }
 
+        var idsLimpios = vueloIds?.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToList() ?? new List<string>();
+        if (idsLimpios.Count > 0)
+        {
+            var vuelosDb = await _mongo.Vuelos.Find(v => idsLimpios.Contains(v.Id)).ToListAsync();
+            var vuelosOrdenados = idsLimpios
+                .Select(vid => vuelosDb.FirstOrDefault(v => v.Id == vid))
+                .Where(v => v != null)
+                .Cast<Vuelo>()
+                .ToList();
+
+            var continuidad = _reglas.ValidarContinuidadItinerario(vuelosOrdenados);
+            if (!continuidad.EsValido)
+            {
+                ModelState.AddModelError(string.Empty, continuidad.MensajeError);
+            }
+        }
+
         if (ModelState.IsValid)
         {
             itinerario.Id = ObjectId.GenerateNewId().ToString();
             itinerario.IdSql = await _mongo.GetNextIdSqlAsync("itinerarios");
             itinerario.Tramos = new List<TramoItinerario>();
 
-            if (vueloIds != null && vueloIds.Count > 0)
+            if (idsLimpios.Count > 0)
             {
                 int nextTramoId = await _mongo.GetNextSubdocumentIdAsync("itinerarios", "tramos");
                 int orden = 1;
-                foreach (var vId in vueloIds.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct())
+                foreach (var vId in idsLimpios)
                 {
                     itinerario.Tramos.Add(new TramoItinerario
                     {
@@ -114,6 +135,7 @@ public class ItinerariosController : Controller
         ViewBag.VuelosDisponibles = await _mongo.Vuelos
             .Find(v => v.Estado == "PROGRAMADO" || v.Estado == "CONFIRMADO")
             .SortBy(v => v.FechaOperacion)
+            .ThenBy(v => v.Frecuencia.HoraSalida)
             .ToListAsync();
 
         return View(itinerario);
@@ -188,6 +210,23 @@ public class ItinerariosController : Controller
             Orden = orden > 0 ? orden : itinerario.Tramos.Count + 1,
             VueloId = vueloId
         };
+
+        // Validar continuidad geográfica y cronológica con el nuevo tramo incorporado
+        var tramosPropuestos = itinerario.Tramos.Concat(new[] { nuevoTramo }).OrderBy(t => t.Orden).ToList();
+        var idsVuelos = tramosPropuestos.Select(t => t.VueloId).Distinct().ToList();
+        var vuelosDb = await _mongo.Vuelos.Find(v => idsVuelos.Contains(v.Id)).ToListAsync();
+        var vuelosOrdenados = tramosPropuestos
+            .Select(t => vuelosDb.FirstOrDefault(v => v.Id == t.VueloId))
+            .Where(v => v != null)
+            .Cast<Vuelo>()
+            .ToList();
+
+        var continuidad = _reglas.ValidarContinuidadItinerario(vuelosOrdenados);
+        if (!continuidad.EsValido)
+        {
+            TempData["Error"] = continuidad.MensajeError;
+            return RedirectToAction(nameof(Details), new { id = itinerarioId });
+        }
 
         var update = Builders<Itinerario>.Update.Push(i => i.Tramos, nuevoTramo);
         await _mongo.Itinerarios.UpdateOneAsync(i => i.Id == itinerarioId, update);

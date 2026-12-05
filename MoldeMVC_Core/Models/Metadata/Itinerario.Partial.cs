@@ -33,3 +33,15 @@ public class ItinerarioMetadata
     [Display(Name = "Estado")]
     public string Estado { get; set; } = "ACTIVO";
 }
+
+[ModelMetadataType(typeof(TramoItinerarioMetadata))]
+public partial class TramoItinerario { }
+
+public class TramoItinerarioMetadata
+{
+    [Range(1, 10, ErrorMessage = "El orden del tramo debe estar entre 1 y 10.")]
+    public int Orden { get; set; }
+
+    [Required(ErrorMessage = "Debe seleccionar un vuelo para el tramo.")]
+    public string VueloId { get; set; } = string.Empty;
+}
