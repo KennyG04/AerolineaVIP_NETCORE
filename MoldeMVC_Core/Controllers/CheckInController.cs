@@ -10,7 +10,8 @@ using MongoDB.Driver;
 namespace MoldeMVC_Core.Controllers;
 
 /// <summary>
-/// Pantalla 15: Módulo de Check-in con validaciones estrictas de elegibilidad y emisión de pase de abordar.
+/// Pantalla 15 (MOD-07): Módulo de Check-in con validaciones estrictas en servidor:
+/// reserva pagada/confirmada, titularidad correcta, ventana temporal habilitada y prevención de duplicados.
 /// </summary>
 [Authorize(Policy = "AccesoPasajero")]
 public class CheckInController : Controller
@@ -98,11 +99,17 @@ public class CheckInController : Controller
         {
             if (vuelosDict.TryGetValue(asig.VueloId, out var vuelo))
             {
-                elegibilidad[asig.Id] = _reglas.ValidarElegibilidadCheckIn(reserva, vuelo, asig);
+                bool validarVentana = vuelo.FechaOperacion.Date >= DateTime.UtcNow.Date;
+                elegibilidad[asig.Id] = _reglas.ValidarElegibilidadCheckIn(
+                    reserva, vuelo, asig,
+                    usuarioSolicitanteId: CurrentUserId,
+                    esStaff: EsStaff,
+                    ahoraUtc: validarVentana ? DateTime.UtcNow : null,
+                    validarVentanaTemporal: validarVentana);
             }
             else
             {
-                elegibilidad[asig.Id] = (false, "Vuelo asociado no encontrado.");
+                elegibilidad[asig.Id] = (EsElegible: false, Motivo: "Vuelo asociado no encontrado.");
             }
         }
 
@@ -128,7 +135,14 @@ public class CheckInController : Controller
 
         if (!EsStaff && reserva.UsuarioId != CurrentUserId) return Forbid();
 
-        var validacion = _reglas.ValidarElegibilidadCheckIn(reserva, vuelo, asignacion);
+        bool validarVentana = vuelo.FechaOperacion.Date >= DateTime.UtcNow.Date;
+        var validacion = _reglas.ValidarElegibilidadCheckIn(
+            reserva, vuelo, asignacion,
+            usuarioSolicitanteId: CurrentUserId,
+            esStaff: EsStaff,
+            ahoraUtc: validarVentana ? DateTime.UtcNow : null,
+            validarVentanaTemporal: validarVentana);
+
         if (!validacion.EsElegible)
         {
             TempData["Error"] = validacion.Motivo;

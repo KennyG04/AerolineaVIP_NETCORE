@@ -36,6 +36,7 @@ public class RutaMetadata
     public bool Activa { get; set; }
 }
 
+[ModelMetadataType(typeof(FrecuenciaMetadata))]
 public partial class Frecuencia
 {
     [BsonIgnore]
@@ -57,4 +58,19 @@ public partial class Frecuencia
     };
 
     public static int ConvertirDayOfWeek(DayOfWeek day) => day == DayOfWeek.Sunday ? 7 : (int)day;
+}
+
+public class FrecuenciaMetadata
+{
+    [Range(1, 7, ErrorMessage = "El día de semana debe estar entre 1 (Lunes) y 7 (Domingo).")]
+    [Display(Name = "Día de la Semana")]
+    public int DiaSemana { get; set; }
+
+    [Required(ErrorMessage = "La hora de salida es obligatoria.")]
+    [Display(Name = "Hora de Salida")]
+    public string HoraSalida { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "La hora de llegada es obligatoria.")]
+    [Display(Name = "Hora de Llegada")]
+    public string HoraLlegada { get; set; } = string.Empty;
 }

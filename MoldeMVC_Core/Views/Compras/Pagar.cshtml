@@ -27,8 +27,9 @@
                     <strong>Simulación académica:</strong> No se realiza ningún cobro real ni se almacena el número completo de tarjeta (únicamente se guardan los últimos 4 dígitos).
                 </div>
 
-                <form asp-action="ProcesarPago" method="post">
+                <form asp-action="ProcesarPago" method="post" onsubmit="this.querySelector('button[type=submit]').disabled=true;">
                     <input type="hidden" name="reservaId" value="@Model.Id" />
+                    <input type="hidden" name="claveIdempotencia" value="@ViewBag.ClaveIdempotencia" />
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
@@ -95,6 +96,7 @@
                         <select name="resultadoSimulado" class="form-select">
                             <option value="APROBADO">Simular Pago APROBADO (Confirma reserva y emite comprobantes)</option>
                             <option value="RECHAZADO">Simular Pago RECHAZADO (Mantiene reserva PENDIENTE)</option>
+                            <option value="PENDIENTE">Simular Pago PENDIENTE (En verificación, no confirma aún)</option>
                         </select>
                     </div>
 

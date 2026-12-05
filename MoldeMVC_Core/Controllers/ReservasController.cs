@@ -13,6 +13,7 @@ namespace MoldeMVC_Core.Controllers;
 
 /// <summary>
 /// Pantallas 8, 10, 13, 14 y CRUD Administrativo de Reservas (colecciones: reservas, asignaciones).
+/// Incluye control de concurrencia por vuelo (último asiento) y máquina de estados estricta.
 /// </summary>
 [Authorize(Policy = "AccesoPasajero")]
 public class ReservasController : Controller
@@ -151,49 +152,61 @@ public class ReservasController : Controller
             }
         }
 
-        // 2. Revalidación estricta en servidor (máx. 7 asientos, sin duplicados de pasajero ni asiento)
-        var validacion = await _reglas.ValidarAsignacionAsientoAsync(vueloId, pasajeroIdFinal, numeroAsiento);
-        if (!validacion.EsValido)
+        // 2. Revalidación estricta e inserción protegida por bloqueo asíncrono por vuelo (evita sobreventa concurrente del 7mo asiento)
+        var resultadoReserva = await _reglas.EjecutarConBloqueoVueloAsync(vueloId, async () =>
         {
-            TempData["Error"] = validacion.MensajeError;
+            var validacion = await _reglas.ValidarAsignacionAsientoAsync(vueloId, pasajeroIdFinal, numeroAsiento);
+            if (!validacion.EsValido)
+            {
+                return (Exito: false, Mensaje: validacion.MensajeError, ReservaId: string.Empty);
+            }
+
+            int nextReservaIdSql = await _mongo.GetNextIdSqlAsync("reservas");
+            string titular = EsStaff && !string.IsNullOrWhiteSpace(usuarioTitularId) ? usuarioTitularId : CurrentUserId;
+
+            var nuevaReserva = new Reserva
+            {
+                Id = ObjectId.GenerateNewId().ToString(),
+                IdSql = nextReservaIdSql,
+                CodigoReserva = $"RV{nextReservaIdSql:D8}",
+                UsuarioId = titular,
+                FechaCreacion = DateTime.UtcNow,
+                FechaExpiracion = DateTime.UtcNow.AddHours(48),
+                Estado = "PENDIENTE"
+            };
+
+            await _mongo.Reservas.InsertOneAsync(nuevaReserva);
+
+            var nuevaAsignacion = new ReservaPasajeroVuelo
+            {
+                Id = ObjectId.GenerateNewId().ToString(),
+                IdSql = await _mongo.GetNextIdSqlAsync("asignaciones"),
+                ReservaId = nuevaReserva.Id,
+                PasajeroId = pasajeroIdFinal,
+                VueloId = vuelo.Id,
+                NumeroAsiento = numeroAsiento,
+                ImporteTramo = vuelo.Ruta.TarifaReferencial,
+                Estado = "PENDIENTE",
+                FechaAsignacion = DateTime.UtcNow,
+                CheckIn = null
+            };
+
+            await _mongo.Asignaciones.InsertOneAsync(nuevaAsignacion);
+
+            return (
+                Exito: true,
+                Mensaje: $"Reserva {nuevaReserva.CodigoReserva} registrada (Asiento {nuevaAsignacion.CodigoAsiento}). Complete el pago simulado para confirmarla.",
+                ReservaId: nuevaReserva.Id);
+        });
+
+        if (!resultadoReserva.Exito)
+        {
+            TempData["Error"] = resultadoReserva.Mensaje;
             return RedirectToAction(nameof(SeleccionarAsiento), new { vueloId });
         }
 
-        // 3. Crear reserva en estado PENDIENTE (no se considera pagada hasta registrar pago aprobado)
-        int nextReservaIdSql = await _mongo.GetNextIdSqlAsync("reservas");
-        string titular = EsStaff && !string.IsNullOrWhiteSpace(usuarioTitularId) ? usuarioTitularId : CurrentUserId;
-
-        var nuevaReserva = new Reserva
-        {
-            Id = ObjectId.GenerateNewId().ToString(),
-            IdSql = nextReservaIdSql,
-            CodigoReserva = $"RV{nextReservaIdSql:D8}",
-            UsuarioId = titular,
-            FechaCreacion = DateTime.UtcNow,
-            FechaExpiracion = DateTime.UtcNow.AddHours(48),
-            Estado = "PENDIENTE"
-        };
-
-        await _mongo.Reservas.InsertOneAsync(nuevaReserva);
-
-        var nuevaAsignacion = new ReservaPasajeroVuelo
-        {
-            Id = ObjectId.GenerateNewId().ToString(),
-            IdSql = await _mongo.GetNextIdSqlAsync("asignaciones"),
-            ReservaId = nuevaReserva.Id,
-            PasajeroId = pasajeroIdFinal,
-            VueloId = vuelo.Id,
-            NumeroAsiento = numeroAsiento,
-            ImporteTramo = vuelo.Ruta.TarifaReferencial,
-            Estado = "PENDIENTE",
-            FechaAsignacion = DateTime.UtcNow,
-            CheckIn = null
-        };
-
-        await _mongo.Asignaciones.InsertOneAsync(nuevaAsignacion);
-
-        TempData["Success"] = $"Reserva {nuevaReserva.CodigoReserva} registrada (Asiento {nuevaAsignacion.CodigoAsiento}). Complete el pago simulado para confirmarla.";
-        return RedirectToAction(nameof(Gestionar), new { id = nuevaReserva.Id });
+        TempData["Success"] = resultadoReserva.Mensaje;
+        return RedirectToAction(nameof(Gestionar), new { id = resultadoReserva.ReservaId });
     }
 
     // =========================================================================
@@ -220,7 +233,6 @@ public class ReservasController : Controller
             mapasPorVuelo[v.Id] = await _reglas.ObtenerMapaEstadosAsientosAsync(v.Id);
         }
 
-        // Asientos disponibles en TODOS los tramos del itinerario
         var asientosComunesDisponibles = new List<int>();
         for (int num = 1; num <= Aeronave.CapacidadMaximaPermitida; num++)
         {
@@ -261,52 +273,72 @@ public class ReservasController : Controller
             .Cast<Vuelo>()
             .ToList();
 
-        // Validar TODOS los tramos antes de insertar
-        foreach (var v in vuelosOrdenados)
+        // Validar continuidad de los tramos del itinerario antes de reservar
+        var continuidad = _reglas.ValidarContinuidadItinerario(vuelosOrdenados);
+        if (!continuidad.EsValido)
         {
-            var validacion = await _reglas.ValidarAsignacionAsientoAsync(v.Id, pasajeroId, numeroAsiento);
-            if (!validacion.EsValido)
-            {
-                TempData["Error"] = validacion.MensajeError;
-                return RedirectToAction(nameof(SeleccionarItinerario), new { id = itinerarioId });
-            }
+            TempData["Error"] = continuidad.MensajeError;
+            return RedirectToAction(nameof(SeleccionarItinerario), new { id = itinerarioId });
         }
 
-        int nextReservaIdSql = await _mongo.GetNextIdSqlAsync("reservas");
-        var nuevaReserva = new Reserva
+        var resultado = await _reglas.EjecutarConBloqueoVueloAsync($"ITIN-{itinerario.Id}", async () =>
         {
-            Id = ObjectId.GenerateNewId().ToString(),
-            IdSql = nextReservaIdSql,
-            CodigoReserva = $"RV{nextReservaIdSql:D8}",
-            UsuarioId = CurrentUserId,
-            FechaCreacion = DateTime.UtcNow,
-            FechaExpiracion = DateTime.UtcNow.AddHours(48),
-            Estado = "PENDIENTE"
-        };
-        await _mongo.Reservas.InsertOneAsync(nuevaReserva);
+            foreach (var v in vuelosOrdenados)
+            {
+                var validacion = await _reglas.ValidarAsignacionAsientoAsync(v.Id, pasajeroId, numeroAsiento);
+                if (!validacion.EsValido)
+                {
+                    return (Exito: false, Mensaje: validacion.MensajeError, ReservaId: string.Empty);
+                }
+            }
 
-        int nextAsigId = await _mongo.GetNextIdSqlAsync("asignaciones");
-        var listaAsignaciones = new List<ReservaPasajeroVuelo>();
-        foreach (var v in vuelosOrdenados)
-        {
-            listaAsignaciones.Add(new ReservaPasajeroVuelo
+            int nextReservaIdSql = await _mongo.GetNextIdSqlAsync("reservas");
+            var nuevaReserva = new Reserva
             {
                 Id = ObjectId.GenerateNewId().ToString(),
-                IdSql = nextAsigId++,
-                ReservaId = nuevaReserva.Id,
-                PasajeroId = pasajeroId,
-                VueloId = v.Id,
-                NumeroAsiento = numeroAsiento,
-                ImporteTramo = v.Ruta.TarifaReferencial,
-                Estado = "PENDIENTE",
-                FechaAsignacion = DateTime.UtcNow,
-                CheckIn = null
-            });
+                IdSql = nextReservaIdSql,
+                CodigoReserva = $"RV{nextReservaIdSql:D8}",
+                UsuarioId = CurrentUserId,
+                FechaCreacion = DateTime.UtcNow,
+                FechaExpiracion = DateTime.UtcNow.AddHours(48),
+                Estado = "PENDIENTE"
+            };
+            await _mongo.Reservas.InsertOneAsync(nuevaReserva);
+
+            int nextAsigId = await _mongo.GetNextIdSqlAsync("asignaciones");
+            var listaAsignaciones = new List<ReservaPasajeroVuelo>();
+            foreach (var v in vuelosOrdenados)
+            {
+                listaAsignaciones.Add(new ReservaPasajeroVuelo
+                {
+                    Id = ObjectId.GenerateNewId().ToString(),
+                    IdSql = nextAsigId++,
+                    ReservaId = nuevaReserva.Id,
+                    PasajeroId = pasajeroId,
+                    VueloId = v.Id,
+                    NumeroAsiento = numeroAsiento,
+                    ImporteTramo = v.Ruta.TarifaReferencial,
+                    Estado = "PENDIENTE",
+                    FechaAsignacion = DateTime.UtcNow,
+                    CheckIn = null
+                });
+            }
+
+            await _mongo.Asignaciones.InsertManyAsync(listaAsignaciones);
+            return (
+                Exito: true,
+                Mensaje: $"Itinerario {itinerario.Referencia} ({vuelosOrdenados.Count} tramos) reservado bajo el código {nuevaReserva.CodigoReserva}. Proceda con el pago simulado.",
+                ReservaId: nuevaReserva.Id);
+        });
+
+        if (!resultado.Exito)
+        {
+            TempData["Error"] = resultado.Mensaje;
+            return RedirectToAction(nameof(SeleccionarItinerario), new { id = itinerarioId });
         }
 
-        await _mongo.Asignaciones.InsertManyAsync(listaAsignaciones);
-        TempData["Success"] = $"Itinerario {itinerario.Referencia} ({vuelosOrdenados.Count} tramos) reservado bajo el código {nuevaReserva.CodigoReserva}. Proceda con el pago simulado.";
-        return RedirectToAction(nameof(Gestionar), new { id = nuevaReserva.Id });
+        TempData["Success"] = resultado.Mensaje;
+        return RedirectToAction(nameof(Gestionar), new { id = resultado.ReservaId });
     }
 
     // =========================================================================
@@ -341,55 +373,38 @@ public class ReservasController : Controller
             return Forbid();
         }
 
-        if (!reserva.PermiteCancelacion)
+        var asignaciones = await _mongo.Asignaciones.Find(a => a.ReservaId == id).ToListAsync();
+        var compra = await _mongo.Compras.Find(c => c.ReservaId == id).FirstOrDefaultAsync();
+        int nextCompId = compra != null && compra.Estado == "PAGADA"
+            ? await _mongo.GetNextSubdocumentIdAsync("compras", "comprobantes")
+            : 1;
+
+        var resultado = _reglas.AplicarCancelacionReserva(reserva, asignaciones, compra, nextCompId);
+        if (!resultado.Exito)
         {
-            TempData["Error"] = $"La reserva {reserva.CodigoReserva} está en estado {reserva.Estado} y no puede cancelarse.";
+            TempData["Error"] = resultado.Mensaje;
             return RedirectToAction(nameof(Gestionar), new { id });
         }
 
-        // 1. Marcar reserva como CANCELADA
-        var updateReserva = Builders<Reserva>.Update
-            .Set(r => r.Estado, "CANCELADA")
-            .Set(r => r.FechaExpiracion, null);
-        await _mongo.Reservas.UpdateOneAsync(r => r.Id == id, updateReserva);
+        await _mongo.Reservas.UpdateOneAsync(
+            r => r.Id == id,
+            Builders<Reserva>.Update.Set(r => r.Estado, reserva.Estado).Set(r => r.FechaExpiracion, reserva.FechaExpiracion));
 
-        // 2. Liberar todos los asientos asignados (CANCELADA)
-        var updateAsig = Builders<ReservaPasajeroVuelo>.Update.Set(a => a.Estado, "CANCELADA");
-        await _mongo.Asignaciones.UpdateManyAsync(a => a.ReservaId == id, updateAsig);
+        await _mongo.Asignaciones.UpdateManyAsync(
+            a => a.ReservaId == id,
+            Builders<ReservaPasajeroVuelo>.Update.Set(a => a.Estado, "CANCELADA"));
 
-        // 3. Si existía una compra PAGADA, anularla, reversar el pago y emitir NOTA_CREDITO académica
-        var compra = await _mongo.Compras.Find(c => c.ReservaId == id).FirstOrDefaultAsync();
-        if (compra != null && compra.Estado == "PAGADA")
+        if (compra != null && compra.Estado == "ANULADA")
         {
-            foreach (var p in compra.Pagos.Where(p => p.Estado == "APROBADO"))
-            {
-                p.Estado = "REVERSADO";
-                p.MensajeResultado = "Pago simulado reversado por cancelación de reserva.";
-            }
-
-            foreach (var comp in compra.Comprobantes.Where(c => c.Tipo == "CONFIRMACION"))
-            {
-                comp.Estado = "ANULADO";
-            }
-
-            int nextCompId = await _mongo.GetNextSubdocumentIdAsync("compras", "comprobantes");
-            compra.Comprobantes.Add(new Comprobante
-            {
-                IdSql = nextCompId,
-                Tipo = "NOTA_CREDITO",
-                Numero = $"NC-ACAD-{nextCompId:D6}",
-                FechaEmision = DateTime.UtcNow,
-                Estado = "EMITIDO"
-            });
-
-            var updateCompra = Builders<Compra>.Update
-                .Set(c => c.Estado, "ANULADA")
-                .Set(c => c.Pagos, compra.Pagos)
-                .Set(c => c.Comprobantes, compra.Comprobantes);
-            await _mongo.Compras.UpdateOneAsync(c => c.Id == compra.Id, updateCompra);
+            await _mongo.Compras.UpdateOneAsync(
+                c => c.Id == compra.Id,
+                Builders<Compra>.Update
+                    .Set(c => c.Estado, compra.Estado)
+                    .Set(c => c.Pagos, compra.Pagos)
+                    .Set(c => c.Comprobantes, compra.Comprobantes));
         }
 
-        TempData["Success"] = $"Reserva {reserva.CodigoReserva} cancelada correctamente. Los asientos fueron liberados.";
+        TempData["Success"] = resultado.Mensaje;
         return RedirectToAction(nameof(Gestionar), new { id });
     }
 
@@ -425,7 +440,7 @@ public class ReservasController : Controller
     }
 
     [Authorize(Policy = "OperacionCounter")]
-    public async Task<IActionResult> Details(string? id)
+    public IActionResult Details(string? id)
     {
         if (string.IsNullOrWhiteSpace(id)) return NotFound();
         return RedirectToAction(nameof(Gestionar), new { id });
@@ -475,6 +490,19 @@ public class ReservasController : Controller
         var existente = await _mongo.Reservas.Find(r => r.Id == id).FirstOrDefaultAsync();
         if (existente == null) return NotFound();
 
+        // Validar máquina de estados de reserva (no permitir transiciones ilegales ni confirmar sin pago aprobado)
+        var compraPagada = await _mongo.Compras
+            .Find(c => c.ReservaId == id && c.Estado == "PAGADA")
+            .FirstOrDefaultAsync();
+        bool tienePagoAprobado = compraPagada?.PagoAprobado != null;
+
+        var validacionTransicion = _reglas.ValidarTransicionEstadoReserva(existente.Estado, estado, tienePagoAprobado);
+        if (!validacionTransicion.EsValida)
+        {
+            ModelState.AddModelError("Estado", validacionTransicion.MensajeError);
+            return View(existente);
+        }
+
         DateTime? expUtc = fechaExpiracion.HasValue
             ? DateTime.SpecifyKind(fechaExpiracion.Value, DateTimeKind.Utc)
             : null;
@@ -484,7 +512,7 @@ public class ReservasController : Controller
             .Set(r => r.FechaExpiracion, expUtc);
         await _mongo.Reservas.UpdateOneAsync(r => r.Id == id, update);
 
-        // Sincronizar estado de asignaciones si se cancela o expira
+        // Sincronizar liberación de inventario si se cancela o expira
         if (estado is "CANCELADA" or "EXPIRADA")
         {
             var nuevoEstadoAsig = estado == "CANCELADA" ? "CANCELADA" : "LIBERADA";

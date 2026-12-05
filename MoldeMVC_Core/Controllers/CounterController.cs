@@ -9,8 +9,8 @@ using MongoDB.Driver;
 namespace MoldeMVC_Core.Controllers;
 
 /// <summary>
-/// Pantalla 20: Asistencia operativa para empleados de Counter (búsqueda de reservas/pasajeros,
-/// manifiesto de pasajeros por vuelo, check-in y pagos asistidos en mostrador).
+/// Pantalla 20 (MOD-09): Asistencia operativa para empleados de Counter con trazabilidad
+/// de operaciones permitidas (búsqueda asistida, cobros, check-in y manifiestos).
 /// </summary>
 [Authorize(Policy = "OperacionCounter")]
 public class CounterController : Controller
@@ -48,7 +48,6 @@ public class CounterController : Controller
                 .SortBy(p => p.Apellidos)
                 .ToListAsync();
 
-            // También traer reservas donde participen los pasajeros encontrados
             if (pasajerosEncontrados.Count > 0)
             {
                 var pIds = pasajerosEncontrados.Select(p => p.Id).ToList();
@@ -88,10 +87,26 @@ public class CounterController : Controller
             ocupacionPorVuelo[v.Id] = await _reglas.ContarAsientosOcupadosAsync(v.Id);
         }
 
+        // Trazabilidad operativa reciente en mostrador (consultada desde asignaciones y compras reales)
+        var ultimosCheckIns = await _mongo.Asignaciones
+            .Find(a => a.CheckIn != null)
+            .SortByDescending(a => a.CheckIn!.FechaRegistro)
+            .Limit(6)
+            .ToListAsync();
+
+        var ultimasCompras = await _mongo.Compras
+            .Find(FilterDefinition<Compra>.Empty)
+            .SortByDescending(c => c.FechaCompra)
+            .Limit(6)
+            .ToListAsync();
+
         ViewBag.Busqueda = busqueda;
         ViewBag.PasajerosEncontrados = pasajerosEncontrados;
         ViewBag.VuelosActivos = vuelosActivos;
         ViewBag.OcupacionPorVuelo = ocupacionPorVuelo;
+        ViewBag.UltimosCheckIns = ultimosCheckIns;
+        ViewBag.UltimasCompras = ultimasCompras;
+        ViewBag.OperadorCounter = User.Identity?.Name ?? "Counter";
 
         return View(reservasEncontradas);
     }
