@@ -231,6 +231,7 @@ public static class DatosPruebaOficiales
     {
         var services = new ServiceCollection();
         services.AddLogging(b => b.SetMinimumLevel(LogLevel.Warning));
+        services.AddDataProtection();
 
         var dbName = $"AerolineaIdentityTest_{Guid.NewGuid():N}";
         services.AddDbContext<ApplicationDbContext>(options =>
